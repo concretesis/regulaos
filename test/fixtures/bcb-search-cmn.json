@@ -1,0 +1,100 @@
+{
+    "TotalRows": 523,
+    "RowCount": 3,
+    "Rows": [
+        {
+            "title": "Resolução CMN N° 5.361",
+            "RefinableString01": "string;#23/12/2026 18:02",
+            "AssuntoNormativoOWSMTXT": "\r\n Altera a Resolução CMN nº 4.842, de 30 de julho de 2020, que consolida os critérios gerais para mensuração e reconhecimento de ativos e passivos fiscais, correntes e diferidos, pelas instituições financeiras e demais instituições autorizadas a funcionar pelo Banco Central do Brasil. ",
+            "ResponsavelOWSText": "SECRE",
+            "listItemId": "53109",
+            "TipodoNormativoOWSCHCS": "Resolução CMN",
+            "NumeroOWSNMBR": "5361.00000000000",
+            "RevogadoOWSBOOL": "0",
+            "HitHighlightedSummary": "Altera a Resolução CMN nº 4.842, de 30 de julho de 2020, que consolida os critérios gerais para mensuração e reconhecimento de ativos e passivos fiscais, correntes e diferidos <ddd/> ",
+            "CanceladoOWSBOOL": "0",
+            "data": "2026-12-23T21:02:17Z",
+            "RefinableString03": "string;#Resolução CMN",
+            "RowNumber": 0
+        },
+        {
+            "title": "Resolução CMN N° 5.360",
+            "RefinableString01": "string;#17/12/2026 18:15",
+            "AssuntoNormativoOWSMTXT": " Altera a Resolução CMN nº 5.330, de 23 de julho de 2026, que dispõe sobre a contratação, pelas instituições financeiras, de linha de crédito rural para composição de dívidas rurais para liquidação ou amortização de operações de crédito rural e sobre a prorrogação do vencimento de operações de crédito rural, e a Resolução CMN nº 5.340, de 4 de setembro de 2026, que autoriza a composição de dívidas não enquadradas na Resolução CMN nº 5.330, de 23 de julho de 2026, nos termos da Lei nº 15.577, de 7 de dezembro de 2026. ",
+            "ResponsavelOWSText": "MF",
+            "listItemId": "53096",
+            "TipodoNormativoOWSCHCS": "Resolução CMN",
+            "NumeroOWSNMBR": "5360.00000000000",
+            "RevogadoOWSBOOL": "0",
+            "HitHighlightedSummary": "Altera a Resolução CMN nº 5.330, de 23 de julho de 2026, que dispõe sobre a contratação, pelas instituições financeiras, de linha de crédito rural para composição de dívidas <ddd/> ",
+            "CanceladoOWSBOOL": "0",
+            "data": "2026-12-17T21:15:00Z",
+            "RefinableString03": "string;#Resolução CMN",
+            "RowNumber": 1
+        },
+        {
+            "title": "Resolução CMN N° 5.358",
+            "RefinableString01": "string;#17/12/2026 18:13",
+            "AssuntoNormativoOWSMTXT": "Altera a Resolução nº 4.818, de 29 de maio de 2020, que consolida os critérios gerais para elaboração e divulgação de demonstrações financeiras individuais e consolidadas pelas instituições financeiras e demais instituições autorizadas a funcionar pelo Banco Central do Brasil. ",
+            "ResponsavelOWSText": "DINOR",
+            "listItemId": "53094",
+            "TipodoNormativoOWSCHCS": "Resolução CMN",
+            "NumeroOWSNMBR": "5358.00000000000",
+            "RevogadoOWSBOOL": "0",
+            "HitHighlightedSummary": "Altera a Resolução nº 4.818, de 29 de maio de 2020, que consolida os critérios gerais para elaboração e divulgação de demonstrações financeiras individuais e consolidadas pelas <ddd/> ",
+            "CanceladoOWSBOOL": "0",
+            "data": "2026-12-17T21:13:00Z",
+            "RefinableString03": "string;#Resolução CMN",
+            "RowNumber": 2
+        }
+    ],
+    "ResultBlocks": null,
+    "Refiners": {
+        "RevogadoOWSBOOL": {
+            "RefinerName": "RevogadoOWSBOOL",
+            "Refinements": [
+                {
+                    "RefinementName": "0",
+                    "RefinementValue": "0",
+                    "RefinementCount": 476
+                },
+                {
+                    "RefinementName": "1",
+                    "RefinementValue": "1",
+                    "RefinementCount": 47
+                }
+            ]
+        },
+        "RefinableString03": {
+            "RefinerName": "RefinableString03",
+            "Refinements": [
+                {
+                    "RefinementName": "string;#Resolução CMN",
+                    "RefinementValue": "string;#Resolução CMN",
+                    "RefinementCount": 523
+                }
+            ]
+        },
+        "CanceladoOWSBOOL": {
+            "RefinerName": "CanceladoOWSBOOL",
+            "Refinements": [
+                {
+                    "RefinementName": "0",
+                    "RefinementValue": "0",
+                    "RefinementCount": 523
+                }
+            ]
+        },
+        "TipodoNormativoOWSCHCS": {
+            "RefinerName": "TipodoNormativoOWSCHCS",
+            "Refinements": [
+                {
+                    "RefinementName": "Resolução CMN",
+                    "RefinementValue": "Resolução CMN",
+                    "RefinementCount": 523
+                }
+            ]
+        }
+    },
+    "ExecutionTime": "62"
+}

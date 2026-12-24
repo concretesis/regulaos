@@ -98,7 +98,7 @@ GET https://www.bcb.gov.br/api/conteudo/app/normativos/exibenormativo?p1=<tipo>&
   - links para o PDF (`/export/sites/cvm/legislacao/resolucoes/anexos/<faixa>/resolNNN.pdf`) e para o `.docx` (`/legislacao/resolucoes/anexos/<faixa>/resolNNN.docx`).
 - **Os números são sequenciais.** A mais recente em 24/12/2026 era a 254, de 23/12/2026. A coleta pode partir da mais recente e descer número por número até sair da janela de datas.
 - **Cuidado com a ordem:** as Resoluções 250 e 251 têm a mesma data, e a 253 é de uma data posterior à da 252. Ordenar sempre pela data.
-- **Data no HTML:** vem como "Wed Dec 23 18:16:00 BRST 2026". O "BRST" é um rótulo de horário de verão, que o Brasil não usa desde 2019. Usar só o dia.
+- **Data no HTML:** a mesma página entrega a data em dois formatos, conforme quem pede. Para o curl vem "Wed Dec 23 18:16:00 BRST 2026"; para o `fetch` do Node vem "23/12/2026", qualquer que seja o idioma pedido. O resto da página é igual. A coleta aceita os dois formatos e usa só o dia. O "BRST" é um rótulo de horário de verão, que o Brasil não usa desde 2019.
 - **Página `resolucoes.html`:** o bloco "Mais Recentes" traz só as 5 últimas e serve para achar o número mais recente.
 - **Feed `https://conteudo.cvm.gov.br/feed/legislacao.xml`:** traz só os 10 últimos itens e mistura deliberações com atualizações de normas antigas. Exemplo: a Resolução 19, de 2021, aparece com data de 02/12/2026. Ali a data é a da atualização, não a da norma. Serve só como sinal de novidade.
 - A sua nota de dezembro se confirma: a página HTML traz só a ementa, e o texto dos artigos está no `.docx`.

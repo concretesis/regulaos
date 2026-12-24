@@ -1,0 +1,80 @@
+{
+    "TotalRows": 79,
+    "RowCount": 2,
+    "Rows": [
+        {
+            "title": "Resolução BCB N° 588",
+            "RefinableString01": "string;#23/9/2026 18:03",
+            "AssuntoNormativoOWSMTXT": "   Altera a Circular nº 3.978, de 23 de janeiro de 2020, que dispõe sobre a política, os procedimentos e os controles internos a serem adotados pelas instituições autorizadas a funcionar pelo Banco Central do Brasil visando à prevenção da utilização do sistema financeiro para a prática dos crimes de “lavagem” ou ocultação de bens, direitos e valores, de que trata a Lei nº 9.613, de 3 de março de 1998, e de financiamento do terrorismo, previsto na Lei nº 13.260, de 16 de março de 2016. ",
+            "ResponsavelOWSText": "DINOR",
+            "listItemId": "53012",
+            "TipodoNormativoOWSCHCS": "Resolução BCB",
+            "NumeroOWSNMBR": "588.000000000000",
+            "RevogadoOWSBOOL": "1",
+            "HitHighlightedSummary": "Altera a Circular nº 3.978, de 23 de janeiro de 2020, que dispõe sobre a política, os procedimentos e os controles internos a serem adotados pelas instituições autorizadas a <ddd/> ",
+            "CanceladoOWSBOOL": "0",
+            "data": "2026-09-23T21:03:00Z",
+            "RefinableString03": "string;#Resolução BCB",
+            "RowNumber": 0
+        },
+        {
+            "title": "Resolução BCB N° 430",
+            "RefinableString01": "string;#12/11/2024 18:01",
+            "AssuntoNormativoOWSMTXT": "Dispõe sobre as atividades essenciais para o cumprimento da missão institucional do Banco Central do Brasil, que devem ser mantidas em funcionamento em caso de paralisação ou greve. ",
+            "ResponsavelOWSText": "PRESI, DIRAD",
+            "listItemId": "52451",
+            "TipodoNormativoOWSCHCS": "Resolução BCB",
+            "NumeroOWSNMBR": "430.000000000000",
+            "RevogadoOWSBOOL": "1",
+            "HitHighlightedSummary": "Dispõe sobre as atividades essenciais para o cumprimento da missão institucional do Banco Central do Brasil, que devem ser mantidas em funcionamento em caso de paralisação ou <ddd/> ",
+            "CanceladoOWSBOOL": "0",
+            "data": "2024-11-12T21:01:00Z",
+            "RefinableString03": "string;#Resolução BCB",
+            "RowNumber": 1
+        }
+    ],
+    "ResultBlocks": null,
+    "Refiners": {
+        "RefinableString03": {
+            "RefinerName": "RefinableString03",
+            "Refinements": [
+                {
+                    "RefinementName": "string;#Resolução BCB",
+                    "RefinementValue": "string;#Resolução BCB",
+                    "RefinementCount": 79
+                }
+            ]
+        },
+        "CanceladoOWSBOOL": {
+            "RefinerName": "CanceladoOWSBOOL",
+            "Refinements": [
+                {
+                    "RefinementName": "0",
+                    "RefinementValue": "0",
+                    "RefinementCount": 79
+                }
+            ]
+        },
+        "RevogadoOWSBOOL": {
+            "RefinerName": "RevogadoOWSBOOL",
+            "Refinements": [
+                {
+                    "RefinementName": "1",
+                    "RefinementValue": "1",
+                    "RefinementCount": 79
+                }
+            ]
+        },
+        "TipodoNormativoOWSCHCS": {
+            "RefinerName": "TipodoNormativoOWSCHCS",
+            "Refinements": [
+                {
+                    "RefinementName": "Resolução BCB",
+                    "RefinementValue": "Resolução BCB",
+                    "RefinementCount": 79
+                }
+            ]
+        }
+    },
+    "ExecutionTime": "41"
+}
