@@ -144,6 +144,9 @@ GET https://olinda.bcb.gov.br/olinda/servico/Instituicoes_em_funcionamento/versa
 - **A fonte não informa a data de referência.** O portal mostra a data da coleta e diz que a fonte não informa a data-base.
 - **Dados de contato:** os conjuntos trazem `ENDERECO`, `COMPLEMENTO`, `BAIRRO`, `CEP`, `DDD`, `TELEFONE`, `E_MAIL` e `SITIO_NA_INTERNET`. A coleta descarta esses campos logo na entrada e guarda só CNPJ, nome, segmento ou classe, UF e município. Um teste falha se algum campo de contato chegar ao JSON publicado.
 - Os 1.717 de hoje são mais que os cerca de 1.677 de dezembro, contados por outro caminho (IF.Data e STR).
+- **A contagem oscila entre pedidos.** Ainda em 24/12/2026, `SedesSociedades` devolveu 699 linhas, depois 700 e depois 699 de novo, em pedidos feitos com poucos minutos de diferença: uma companhia hipotecária entra e sai da lista. Diferenças de uma ou duas instituições entre coletas podem vir da própria fonte.
+- **Como o portal conta os tipos:** usa o `SEGMENTO` oficial dos bancos e das sociedades, escrito como a fonte escreve. Nas cooperativas, usa "Cooperativa de crédito (classe)", e as que vêm sem classe aparecem como "classe não informada". Nos consórcios, usa "Administradora de consórcio". Um estado vazio ou fora da lista das 27 UFs conta como "não informado". Hoje isso não acontece com nenhuma linha.
+- Primeira coleta completa (24/12/2026): 1.716 instituições, depois de tirar a confederação repetida, em 27 tipos e 27 estados.
 
 ### IF.Data cadastro (reserva)
 

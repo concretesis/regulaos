@@ -12,7 +12,7 @@ Projeto novo, feito do zero. Não procure nem reaproveite código, banco ou text
 
 ## Escopo da primeira versão
 
-Decidido: resumo = ementa oficial, sem IA. Janela de 90 dias. Tipos: Resolução CMN, Resolução BCB, Instrução Normativa BCB e Resolução CVM. Comunicados do BCB ficam fora, porque alguns trazem dados pessoais.
+Decidido: resumo = ementa oficial, sem IA. Janela de 90 dias. Tipos: Resolução CMN, Resolução BCB, Instrução Normativa BCB e Resolução CVM. Comunicados do BCB ficam fora, porque alguns trazem dados pessoais. Panorama: só contagens por tipo e por estado, com dados do BCB; sem lista de nomes.
 
 - Normas recentes do BCB, do CMN e da CVM: número, data, resumo curto e link para o texto oficial.
 - Panorama das instituições em funcionamento, por tipo e por estado.
@@ -33,7 +33,7 @@ Fora do escopo: login, cadastro, cobrança, planos e preços, chat com IA, watch
 
 ```bash
 npm install
-npm run collect   # coleta as normas e grava data/normas.json
+npm run collect   # coleta e grava data/normas.json e data/instituicoes.json
 npm test          # testes (Vitest), só com arquivos de exemplo
 npm run check     # tipos + testes; rode antes de cada commit
 ```
@@ -44,9 +44,10 @@ Node 24 ou mais novo: o Node executa os arquivos `.ts` direto, sem etapa de buil
 
 - `src/collect/bcb.ts`: normas do BCB e do CMN pela API de busca (ementa, situação e link).
 - `src/collect/cvm.ts`: resoluções da CVM pela página de cada resolução, descendo a partir da mais recente.
+- `src/collect/institutions.ts`: instituições em funcionamento pela Olinda do BCB. Lê só CNPJ (para tirar repetidos), tipo e UF, e grava só as contagens. Se um dos quatro conjuntos falhar, a coleta inteira falha, para nunca publicar contagem parcial.
 - `src/collect/snapshot.ts`: junta as fontes, mantém a última coleta boa de uma fonte que falhou e registra a falha.
-- `src/collect/run.ts`: executa a coleta e grava `data/normas.json`, que é gerado e fica fora do Git.
-- `test/fixtures/`: respostas reais das fontes, gravadas em 24/12/2026.
+- `src/collect/run.ts`: executa a coleta e grava `data/normas.json` e `data/instituicoes.json`, que são gerados e ficam fora do Git. Quando uma fonte falha, mantém os dados da última coleta boa e registra a falha.
+- `test/fixtures/`: respostas reais das fontes, gravadas em 24/12/2026. Os arquivos da Olinda são trechos, já sem campos de contato.
 
 ## Regras do projeto (não quebrar)
 
@@ -73,7 +74,6 @@ O que funciona em cada fonte, formatos e limites: `docs/fontes.md` (a criar na e
 
 Decisões em aberto:
 
-- Panorama: só contagens ou lista de nomes; só BCB ou também CVM.
 - Endereço: subdomínio de `concretesis.dev` ou domínio próprio.
 - Meta de interesse e lista de quem vai receber o link.
 

@@ -1,0 +1,60 @@
+{
+  "@odata.context": "https://was-p.bcnet.bcb.gov.br/olinda/servico/Instituicoes_em_funcionamento/versao/v1/odata$metadata#SedesCooperativas",
+  "value": [
+    {
+      "CNPJ": "20622809",
+      "NOME_INSTITUICAO": "COOPERATIVA DE ECONOMIA E CRÉDITO MÚTUO DOS EMPREGADOS DA SAMARCO MINERAÇÃO S.A. LTDA - CREDISAM",
+      "MUNICIPIO": "BELO HORIZONTE",
+      "UF": "MG",
+      "CLASSE": "Singular",
+      "ASSOCIACAO": "Empregados ou Servidores",
+      "CATEGCOOPSING": "Capital e Empréstimo",
+      "FILIACAO": "",
+      "MUNICIPIO_IBGE": "3106200"
+    },
+    {
+      "CNPJ": "07202627",
+      "NOME_INSTITUICAO": "COOPERATIVA CENTRAL DE CRÉDITO E ECONOMIA COM INTERAÇÃO SOLIDÁRIA - CRESOL CENTRAL BRASIL",
+      "MUNICIPIO": "CHAPECÓ",
+      "UF": "SC",
+      "CLASSE": "Central",
+      "ASSOCIACAO": null,
+      "CATEGCOOPSING": "Não Informada",
+      "FILIACAO": "CONFEDERAÇÃO NACIONAL DAS COOPERATIVAS CENTRAIS DE CRÉDITO E ECONOMIA FAMILIAR E SOLIDÁRIA - CRESOL CONFEDERAÇÃO",
+      "MUNICIPIO_IBGE": "4204202"
+    },
+    {
+      "CNPJ": "53841911",
+      "NOME_INSTITUICAO": "COOPERATIVA DE CRÉDITO E INVESTIMENTO UNINDÚSTRIA",
+      "MUNICIPIO": "CONCÓRDIA",
+      "UF": "SC",
+      "CLASSE": null,
+      "ASSOCIACAO": null,
+      "CATEGCOOPSING": null,
+      "FILIACAO": "",
+      "MUNICIPIO_IBGE": "4204301"
+    },
+    {
+      "CNPJ": "03795072",
+      "NOME_INSTITUICAO": "CONFEDERAÇÃO DAS COOPERATIVAS DO SICREDI - CONFEDERAÇÃO SICREDI",
+      "MUNICIPIO": "PORTO ALEGRE",
+      "UF": "RS",
+      "CLASSE": "Confederação",
+      "ASSOCIACAO": null,
+      "CATEGCOOPSING": "Não Informada",
+      "FILIACAO": "CONFEDERAÇÃO DAS COOPERATIVAS DO SICREDI - CONFEDERAÇÃO SICREDI",
+      "MUNICIPIO_IBGE": "4314902"
+    },
+    {
+      "CNPJ": "03795072",
+      "NOME_INSTITUICAO": "CONFEDERAÇÃO DAS COOPERATIVAS DO SICREDI - CONFEDERAÇÃO SICREDI",
+      "MUNICIPIO": "PORTO ALEGRE",
+      "UF": "RS",
+      "CLASSE": "Confederação",
+      "ASSOCIACAO": null,
+      "CATEGCOOPSING": "Não Informada",
+      "FILIACAO": "CONFEDERAÇÃO DAS COOPERATIVAS DO SICREDI - CONFEDERAÇÃO SICREDI",
+      "MUNICIPIO_IBGE": "4314902"
+    }
+  ]
+}

@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 export type NormSource = "BCB" | "CMN" | "CVM";
 
 /**
@@ -32,4 +34,12 @@ export class HttpError extends Error {
     this.name = "HttpError";
     this.status = status;
   }
+}
+
+/** Turns a collection error into a short message that is safe to publish. */
+export function failureMessage(error: unknown): string {
+  if (error instanceof HttpError) return error.message;
+  if (error instanceof z.ZodError) return "Resposta em formato inesperado";
+  const message = error instanceof Error ? error.message : String(error);
+  return message.slice(0, 200);
 }

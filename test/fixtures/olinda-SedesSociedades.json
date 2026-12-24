@@ -1,0 +1,29 @@
+{
+  "@odata.context": "https://was-p.bcnet.bcb.gov.br/olinda/servico/Instituicoes_em_funcionamento/versao/v1/odata$metadata#SedesSociedades",
+  "value": [
+    {
+      "CNPJ": "42547503",
+      "NOME_INSTITUICAO": "QYON INSTITUICAO DE PAGAMENTO LTDA",
+      "SEGMENTO": "Instituição de Pagamento",
+      "MUNICIPIO": "AMERICANA",
+      "UF": "SP",
+      "MUNICIPIO_IBGE": "3501608"
+    },
+    {
+      "CNPJ": "39738065",
+      "NOME_INSTITUICAO": "FFCRED SOCIEDADE DE CRÉDITO DIRETO S.A..",
+      "SEGMENTO": "Sociedade de Crédito Direto",
+      "MUNICIPIO": "ERECHIM",
+      "UF": "RS",
+      "MUNICIPIO_IBGE": "4307005"
+    },
+    {
+      "CNPJ": "03848103",
+      "NOME_INSTITUICAO": "AGENCIA DE FOMENTO DO RIO GRANDE DO NORTE S.A.",
+      "SEGMENTO": "Agência de Fomento",
+      "MUNICIPIO": "NATAL",
+      "UF": "RN",
+      "MUNICIPIO_IBGE": "2408102"
+    }
+  ]
+}

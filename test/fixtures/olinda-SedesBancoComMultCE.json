@@ -1,0 +1,32 @@
+{
+  "@odata.context": "https://was-p.bcnet.bcb.gov.br/olinda/servico/Instituicoes_em_funcionamento/versao/v1/odata$metadata#SedesBancoComMultCE",
+  "value": [
+    {
+      "CNPJ": "17453575",
+      "NOME_INSTITUICAO": "ICBC DO BRASIL BANCO MÚLTIPLO S.A.",
+      "SEGMENTO": "Banco Múltiplo",
+      "MUNICIPIO": "SÃO PAULO",
+      "UF": "SP",
+      "CARTEIRA_COMERCIAL": "Sim",
+      "MUNICIPIO_IBGE": "3550308"
+    },
+    {
+      "CNPJ": "03323840",
+      "NOME_INSTITUICAO": "BANCO ALFA S.A.",
+      "SEGMENTO": "Banco Comercial",
+      "MUNICIPIO": "SÃO PAULO",
+      "UF": "SP",
+      "CARTEIRA_COMERCIAL": "Sim",
+      "MUNICIPIO_IBGE": "3550308"
+    },
+    {
+      "CNPJ": "00360305",
+      "NOME_INSTITUICAO": "CAIXA ECONOMICA FEDERAL",
+      "SEGMENTO": "Caixa Econômica Federal",
+      "MUNICIPIO": "BRASÍLIA",
+      "UF": "DF",
+      "CARTEIRA_COMERCIAL": "Sim",
+      "MUNICIPIO_IBGE": "5300108"
+    }
+  ]
+}

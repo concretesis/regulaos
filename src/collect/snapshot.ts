@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { subtractDays, toSaoPauloDate } from "./dates.ts";
-import { HttpError, type Norm, type NormSource } from "./types.ts";
+import { failureMessage, type Norm, type NormSource } from "./types.ts";
 
 export const SOURCES = [
   { id: "bcb", name: "Banco Central do Brasil (normas do BCB e do CMN)", normSources: ["BCB", "CMN"] },
@@ -54,10 +54,7 @@ export async function attempt(collect: () => Promise<Norm[]>): Promise<SourceRes
   try {
     return { ok: true, norms: await collect() };
   } catch (error) {
-    if (error instanceof HttpError) return { ok: false, error: error.message };
-    if (error instanceof z.ZodError) return { ok: false, error: "Resposta em formato inesperado" };
-    const message = error instanceof Error ? error.message : String(error);
-    return { ok: false, error: message.slice(0, 200) };
+    return { ok: false, error: failureMessage(error) };
   }
 }
 

@@ -1,0 +1,19 @@
+{
+  "@odata.context": "https://was-p.bcnet.bcb.gov.br/olinda/servico/Instituicoes_em_funcionamento/versao/v1/odata$metadata#SedesConsorcios",
+  "value": [
+    {
+      "CNPJ": "22245020",
+      "NOME_INSTITUICAO": "VIVIANI ADMINISTRADORA DE CONSÓRCIO NACIONAL LTDA.",
+      "MUNICIPIO": "JALES",
+      "UF": "SP",
+      "MUNICIPIO_IBGE": "3524808"
+    },
+    {
+      "CNPJ": "59563889",
+      "NOME_INSTITUICAO": "VINCERE ADMINISTRADORA DE CONSÓRCIOS LTDA.",
+      "MUNICIPIO": "CURITIBA",
+      "UF": "PR",
+      "MUNICIPIO_IBGE": "4106902"
+    }
+  ]
+}
