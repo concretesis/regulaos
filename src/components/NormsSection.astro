@@ -1,0 +1,350 @@
+---
+import type { NormsSnapshot } from "../collect/snapshot.ts";
+import { excerpt, formatCount, formatDate, normTitle, statusLabel } from "../site/format.ts";
+import SourceLine from "./SourceLine.astro";
+
+interface Props {
+  snapshot: NormsSnapshot;
+}
+
+const { snapshot } = Astro.props;
+const EXCERPT_LENGTH = 240;
+const bodies = ["BCB", "CMN", "CVM"] as const;
+const countBy = (body: string) => snapshot.norms.filter((n) => n.source === body).length;
+---
+
+<section class="section" id="normas" aria-labelledby="normas-title">
+  <div class="wrap">
+    <h2 class="section-title" id="normas-title">Normas dos últimos {snapshot.windowDays} dias</h2>
+    <p class="section-lead">
+      Resoluções do CMN, resoluções e instruções normativas do BCB e resoluções da CVM publicadas desde{" "}
+      <span class="mono">{formatDate(snapshot.since)}</span>. O resumo é a ementa oficial. Para a situação de cada norma,
+      vale sempre o texto oficial.
+    </p>
+
+    <div class="sources">
+      {snapshot.sources.map((s) => <SourceLine name={s.name} status={s} />)}
+    </div>
+
+    {
+      snapshot.norms.length === 0 ? (
+        <p class="empty">Nenhuma norma desses tipos foi publicada no período, ou ainda não há dados coletados.</p>
+      ) : (
+        <>
+          <div class="filter" role="group" aria-label="Filtrar por órgão" data-filter hidden>
+            <button type="button" aria-pressed="true" data-body="all">
+              Todas <span class="mono">{formatCount(snapshot.norms.length)}</span>
+            </button>
+            {bodies.map((body) => (
+              <button type="button" aria-pressed="false" data-body={body} disabled={countBy(body) === 0}>
+                {body} <span class="mono">{formatCount(countBy(body))}</span>
+              </button>
+            ))}
+          </div>
+          <p class="visually-hidden" aria-live="polite" data-filter-status />
+
+          <table class="norms">
+            <caption class="visually-hidden">Normas publicadas desde {formatDate(snapshot.since)}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Data</th>
+                <th scope="col">Norma</th>
+                <th scope="col">Ementa</th>
+                <th scope="col">Situação</th>
+              </tr>
+            </thead>
+            <tbody>
+              {snapshot.norms.map((norm) => {
+                const short = excerpt(norm.summary, EXCERPT_LENGTH);
+                const status = statusLabel(norm.status);
+                return (
+                  <tr data-body={norm.source}>
+                    <td class="date mono">
+                      <time datetime={norm.date}>{formatDate(norm.date)}</time>
+                    </td>
+                    <td class="title">
+                      <a href={norm.url} rel="external noopener" target="_blank">
+                        {normTitle(norm)}
+                        <span class="visually-hidden"> (texto oficial, abre em nova aba)</span>
+                      </a>
+                    </td>
+                    <td class="summary">
+                      {norm.summary === "" ? (
+                        <p class="missing">Ementa não informada pela fonte.</p>
+                      ) : short.truncated ? (
+                        <div class="more">
+                          <p class="short">{short.text}</p>
+                          <details>
+                            <summary>
+                              <span class="when-closed">ver mais</span>
+                              <span class="when-open">ver menos</span>
+                            </summary>
+                            <p>{norm.summary}</p>
+                          </details>
+                        </div>
+                      ) : (
+                        <p>{norm.summary}</p>
+                      )}
+                    </td>
+                    <td class="status">
+                      <span class={`badge badge-${status.tone}`}>{status.label}</span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </>
+      )
+    }
+  </div>
+</section>
+
+<script>
+  const group = document.querySelector<HTMLElement>("[data-filter]");
+  const status = document.querySelector<HTMLElement>("[data-filter-status]");
+  if (group) {
+    const buttons = [...group.querySelectorAll<HTMLButtonElement>("button")];
+    const rows = [...document.querySelectorAll<HTMLTableRowElement>(".norms tbody tr")];
+    group.hidden = false;
+    for (const button of buttons) {
+      button.addEventListener("click", () => {
+        const body = button.dataset.body;
+        let shown = 0;
+        for (const row of rows) {
+          row.hidden = body !== "all" && row.dataset.body !== body;
+          if (!row.hidden) shown += 1;
+        }
+        for (const other of buttons) other.setAttribute("aria-pressed", String(other === button));
+        if (status) status.textContent = `Mostrando ${shown} normas`;
+      });
+    }
+  }
+</script>
+
+<style>
+  .sources {
+    margin-top: 1.5rem;
+  }
+
+  .empty {
+    margin-top: 2rem;
+    color: var(--color-text-secondary);
+  }
+
+  .filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 2rem;
+  }
+
+  .filter[hidden] {
+    display: none;
+  }
+
+  .filter button {
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: baseline;
+    min-height: 2.5rem;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+    font-size: 0.9375rem;
+    cursor: pointer;
+  }
+
+  .filter button .mono {
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+  }
+
+  .filter button:hover {
+    border-color: var(--color-text);
+  }
+
+  .filter button[aria-pressed="true"] {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-accent-foreground);
+  }
+
+  .filter button[aria-pressed="true"] .mono {
+    color: var(--color-accent-foreground);
+  }
+
+  .filter button:disabled {
+    background: var(--color-surface-elevated);
+    border-color: var(--color-surface-elevated);
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+  }
+
+  .norms {
+    width: 100%;
+    margin-top: 1.25rem;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+
+  .norms th {
+    padding: 0.625rem 1rem 0.625rem 0;
+    border-bottom: 1px solid var(--color-border-strong);
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-align: left;
+  }
+
+  .norms td {
+    padding: 1rem 1rem 1rem 0;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+  }
+
+  .norms tr[hidden] {
+    display: none;
+  }
+
+  .date {
+    width: 7.5rem;
+    color: var(--color-text-secondary);
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+
+  .title {
+    width: 13rem;
+    font-weight: 500;
+  }
+
+  .summary {
+    color: var(--color-text-secondary);
+  }
+
+  .summary p {
+    max-width: var(--measure);
+  }
+
+  .missing {
+    color: var(--color-text-muted);
+  }
+
+  .more:has(details[open]) .short {
+    display: none;
+  }
+
+  .more summary {
+    display: inline-block;
+    margin-top: 0.375rem;
+    color: var(--color-text);
+    font-size: 0.875rem;
+    text-decoration: underline;
+    text-decoration-color: var(--color-border-strong);
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .more summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .more summary:hover {
+    text-decoration-color: var(--color-accent);
+  }
+
+  .more details[open] summary {
+    margin-top: 0;
+    margin-bottom: 0.375rem;
+  }
+
+  .more .when-open,
+  .more details[open] .when-closed {
+    display: none;
+  }
+
+  .more details[open] .when-open {
+    display: inline;
+  }
+
+  .status {
+    width: 12rem;
+    padding-right: 0;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 0.125rem 0.5rem;
+    border: 1px solid currentColor;
+    border-radius: var(--radius);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+
+  .badge-neutral {
+    color: var(--color-status-neutral);
+  }
+
+  .badge-danger {
+    color: var(--color-status-danger);
+  }
+
+  .badge-info {
+    color: var(--color-status-info);
+  }
+
+  .badge-inactive {
+    border-color: var(--color-status-inactive-border);
+    color: var(--color-status-inactive);
+  }
+
+  @media (max-width: 48rem) {
+    .norms thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .norms,
+    .norms tbody,
+    .norms tr,
+    .norms td {
+      display: block;
+      width: auto;
+    }
+
+    .norms tr {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      column-gap: 1rem;
+      padding-block: 1rem;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .norms td {
+      padding: 0;
+      border: 0;
+    }
+
+    .norms .date {
+      grid-column: 1;
+    }
+
+    .norms .title {
+      grid-column: 2;
+    }
+
+    .norms .summary,
+    .norms .status {
+      grid-column: 1 / -1;
+      margin-top: 0.5rem;
+    }
+  }
+</style>

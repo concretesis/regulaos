@@ -1,0 +1,54 @@
+---
+import { formatCollectedAt, sourceNotice, type CollectionStatus } from "../site/format.ts";
+
+interface Props {
+  name: string;
+  status: CollectionStatus;
+}
+
+const { name, status } = Astro.props;
+const notice = sourceNotice(status);
+const shownAt = status.ok ? status.lastAttemptAt : status.lastSuccessAt;
+---
+
+<div class="source">
+  <p>
+    <span class="source-name">{name}</span>
+    {
+      shownAt ? (
+        <span class="source-date">
+          coletado em <time class="mono" datetime={shownAt}>{formatCollectedAt(shownAt)}</time> (Brasília)
+        </span>
+      ) : (
+        <span class="source-date">sem coleta bem-sucedida</span>
+      )
+    }
+  </p>
+  {notice && <p class="notice" role="status">{notice}</p>}
+</div>
+
+<style>
+  .source + .source {
+    margin-top: 0.25rem;
+  }
+
+  .source p:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.75rem;
+    font-size: 0.9375rem;
+  }
+
+  .source-name {
+    color: var(--color-text);
+  }
+
+  .source-date {
+    color: var(--color-text-muted);
+  }
+
+  .source-date time {
+    color: var(--color-text-secondary);
+    font-size: 0.875rem;
+  }
+</style>

@@ -1,0 +1,204 @@
+---
+import type { InstitutionsSnapshot } from "../collect/institutions.ts";
+import { formatCount, stateTiles, tileLevel } from "../site/format.ts";
+import SourceLine from "./SourceLine.astro";
+
+interface Props {
+  snapshot: InstitutionsSnapshot;
+}
+
+const { snapshot } = Astro.props;
+const panorama = snapshot.panorama;
+const tiles = panorama ? stateTiles(panorama.byState) : [];
+const maxState = Math.max(0, ...tiles.map((t) => t.count));
+const maxType = panorama ? Math.max(0, ...panorama.byType.map((t) => t.count)) : 0;
+const notInformed = panorama?.byState.find((s) => s.uf === null)?.count ?? 0;
+const plural = (n: number) => (n === 1 ? "instituição" : "instituições");
+---
+
+<section class="section" id="instituicoes" aria-labelledby="instituicoes-title">
+  <div class="wrap">
+    <h2 class="section-title" id="instituicoes-title">Instituições em funcionamento</h2>
+    {
+      panorama ? (
+        <p class="section-lead">
+          <span class="mono total">{formatCount(panorama.total)}</span> instituições autorizadas pelo Banco Central, contadas
+          pela sede. A fonte não informa a data de referência da lista. A data abaixo é a da coleta.
+        </p>
+      ) : (
+        <p class="section-lead">Ainda não há contagem de instituições.</p>
+      )
+    }
+
+    <div class="sources">
+      <SourceLine name={snapshot.source.name} status={snapshot.source} />
+    </div>
+
+    {
+      panorama && (
+        <div class="panorama">
+          <div class="by-state">
+            <h3>Por estado</h3>
+            <ol class="tiles" aria-label="Instituições por estado, dispostas como no mapa do Brasil">
+              {tiles.map((t) => (
+                <li
+                  class={`tile level-${tileLevel(t.count, maxState)}`}
+                  style={`grid-row: ${t.row + 1}; grid-column: ${t.col + 1};`}
+                >
+                  <span class="uf mono">{t.uf}</span>
+                  <span class="count mono">
+                    {formatCount(t.count)}
+                    <span class="visually-hidden"> {plural(t.count)}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <p class="legend">
+              Quanto mais forte o verde, mais instituições têm sede no estado.
+              {notInformed > 0 && ` Sem estado informado: ${formatCount(notInformed)}.`}
+            </p>
+          </div>
+
+          <div class="by-type">
+            <h3>Por tipo</h3>
+            <ol class="bars">
+              {panorama.byType.map((t) => (
+                <li>
+                  <span class="bar-label">{t.type}</span>
+                  <span class="bar-count mono">{formatCount(t.count)}</span>
+                  <span class="bar" aria-hidden="true">
+                    <span style={`width: ${Math.max(0.5, (t.count / maxType) * 100)}%`} />
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .sources {
+    margin-top: 1.5rem;
+  }
+
+  .total {
+    color: var(--color-text);
+    font-size: 1.125em;
+    font-weight: 500;
+  }
+
+  .panorama {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(2rem, 5vw, 4rem);
+    margin-top: 2.5rem;
+  }
+
+  h3 {
+    margin-bottom: 1rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+    max-width: 26rem;
+  }
+
+  .tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    aspect-ratio: 1;
+    padding: 0.375rem 0.4375rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    color: var(--color-text);
+    line-height: 1.1;
+  }
+
+  .uf {
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  .count {
+    align-self: flex-end;
+    font-size: 0.75rem;
+  }
+
+  .level-0 {
+    background: var(--color-tile-0);
+    color: var(--color-text-muted);
+  }
+
+  .level-1 {
+    background: var(--color-tile-1);
+  }
+
+  .level-2 {
+    background: var(--color-tile-2);
+  }
+
+  .level-3 {
+    background: var(--color-tile-3);
+    border-color: transparent;
+    color: var(--color-accent-foreground);
+  }
+
+  .level-4 {
+    background: var(--color-tile-4);
+    border-color: transparent;
+    color: var(--color-accent-foreground);
+  }
+
+  .legend {
+    margin-top: 1rem;
+    max-width: 26rem;
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+  }
+
+  .bars li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 1rem;
+    padding-block: 0.4375rem;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 0.9375rem;
+  }
+
+  .bar-label {
+    color: var(--color-text-secondary);
+  }
+
+  .bar-count {
+    color: var(--color-text);
+    font-size: 0.875rem;
+    text-align: right;
+  }
+
+  .bar {
+    grid-column: 1 / -1;
+    height: 3px;
+    margin-top: 0.375rem;
+    background: var(--color-surface-elevated);
+  }
+
+  .bar span {
+    display: block;
+    height: 100%;
+    background: var(--color-accent);
+  }
+
+  @media (max-width: 56rem) {
+    .panorama {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

@@ -12,7 +12,7 @@ Projeto novo, feito do zero. Não procure nem reaproveite código, banco ou text
 
 ## Escopo da primeira versão
 
-Decidido: resumo = ementa oficial, sem IA. Janela de 90 dias. Tipos: Resolução CMN, Resolução BCB, Instrução Normativa BCB e Resolução CVM. Comunicados do BCB ficam fora, porque alguns trazem dados pessoais. Panorama: só contagens por tipo e por estado, com dados do BCB; sem lista de nomes.
+Decidido: resumo = ementa oficial, sem IA. Janela de 90 dias. Tipos: Resolução CMN, Resolução BCB, Instrução Normativa BCB e Resolução CVM. Comunicados do BCB ficam fora, porque alguns trazem dados pessoais. Panorama: só contagens por tipo e por estado, com dados do BCB; sem lista de nomes. No site, normas canceladas aparecem com a etiqueta "Cancelada", e ementas com mais de 240 caracteres são cortadas com "ver mais".
 
 - Normas recentes do BCB, do CMN e da CVM: número, data, resumo curto e link para o texto oficial.
 - Panorama das instituições em funcionamento, por tipo e por estado.
@@ -36,6 +36,9 @@ npm install
 npm run collect   # coleta e grava data/normas.json e data/instituicoes.json
 npm test          # testes (Vitest), só com arquivos de exemplo
 npm run check     # tipos + testes; rode antes de cada commit
+npm run dev       # site local em http://localhost:4321 (precisa dos arquivos de data/)
+npm run build     # gera o site estático em dist/; falha se data/ faltar ou estiver inválido
+npm run preview   # serve o dist/ gerado
 ```
 
 Node 24 ou mais novo: o Node executa os arquivos `.ts` direto, sem etapa de build. Nos imports, use a extensão `.ts`.
@@ -47,6 +50,10 @@ Node 24 ou mais novo: o Node executa os arquivos `.ts` direto, sem etapa de buil
 - `src/collect/institutions.ts`: instituições em funcionamento pela Olinda do BCB. Lê só CNPJ (para tirar repetidos), tipo e UF, e grava só as contagens. Se um dos quatro conjuntos falhar, a coleta inteira falha, para nunca publicar contagem parcial.
 - `src/collect/snapshot.ts`: junta as fontes, mantém a última coleta boa de uma fonte que falhou e registra a falha.
 - `src/collect/run.ts`: executa a coleta e grava `data/normas.json` e `data/instituicoes.json`, que são gerados e ficam fora do Git. Quando uma fonte falha, mantém os dados da última coleta boa e registra a falha.
+- `src/site/format.ts`: rótulos de situação, datas no fuso de Brasília, corte da ementa, avisos de falha e posições do mapa por estado.
+- `src/site/data.ts`: lê `data/*.json` com as validações da coleta e interrompe a geração do site se algo faltar.
+- `src/pages/index.astro` e `src/components/`: a página única (normas, instituições, contato).
+- `src/styles/tokens.css`: único arquivo com as cores e as fontes do tema Dark / Signal.
 - `test/fixtures/`: respostas reais das fontes, gravadas em 24/12/2026. Os arquivos da Olinda são trechos, já sem campos de contato.
 
 ## Regras do projeto (não quebrar)

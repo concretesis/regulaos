@@ -1,0 +1,36 @@
+/* Concretesis Dark / Signal tokens. The only place colors are defined. */
+:root {
+  color-scheme: dark;
+
+  --color-background: #111111;
+  --color-surface: #1b1b1b;
+  --color-surface-elevated: #252525;
+  --color-text: #f0f0e9;
+  --color-text-secondary: #b5b5b5;
+  --color-text-muted: #999999;
+  --color-border: #444444;
+  --color-border-strong: #777777;
+  --color-accent: #b7ff00;
+  --color-accent-foreground: #111111;
+
+  --color-status-neutral: #f0f0e9;
+  --color-status-danger: #e07a5f;
+  --color-status-info: #9aabb5;
+  --color-status-inactive: #999999;
+  --color-status-inactive-border: #777777;
+
+  /* State map: Signal over the surface at rising strength. Levels 1–2 take Bone text, 3–4 Void text. */
+  --color-tile-0: #1b1b1b;
+  --color-tile-1: color-mix(in srgb, #b7ff00 14%, #1b1b1b);
+  --color-tile-2: color-mix(in srgb, #b7ff00 30%, #1b1b1b);
+  --color-tile-3: color-mix(in srgb, #b7ff00 62%, #1b1b1b);
+  --color-tile-4: #b7ff00;
+
+  --font-body: "Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --radius: 2px;
+  --measure: 62ch;
+  --page-width: 76rem;
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+}

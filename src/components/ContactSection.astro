@@ -1,0 +1,63 @@
+---
+const EMAIL = "contato@concretesis.dev";
+
+// One subject per button, so each kind of interest can be counted in the inbox.
+const options = [
+  { label: "Quero receber as normas novas por e-mail", subject: "RegulaOS: normas por e-mail" },
+  { label: "Quero mais dados sobre as instituições", subject: "RegulaOS: dados de instituições" },
+  { label: "Tenho outra sugestão", subject: "RegulaOS: sugestão" },
+];
+---
+
+<section class="section" id="contato" aria-labelledby="contato-title">
+  <div class="wrap">
+    <h2 class="section-title" id="contato-title">O que faria falta para você?</h2>
+    <p class="section-lead">
+      O RegulaOS está começando. Se esses dados servem para o seu trabalho, escolha uma opção. Ela abre um e-mail para{" "}
+      <a href={`mailto:${EMAIL}`}>{EMAIL}</a>, e você conta com suas palavras o que precisa.
+    </p>
+    <ul class="options">
+      {
+        options.map((o) => (
+          <li>
+            <a class="option" href={`mailto:${EMAIL}?subject=${encodeURIComponent(o.subject)}`}>
+              {o.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+
+  .option {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3rem;
+    padding: 0.75rem 1.125rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    color: var(--color-text);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .option:hover {
+    border-color: var(--color-accent);
+  }
+
+  @media (max-width: 36rem) {
+    .options li,
+    .option {
+      width: 100%;
+    }
+  }
+</style>
