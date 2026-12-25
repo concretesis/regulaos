@@ -27,7 +27,8 @@ Fora do escopo: login, cadastro, cobrança, planos e preços, chat com IA, watch
 - A coleta grava arquivos JSON; o Astro gera as páginas a partir deles.
 - Agendamento diário no GitHub Actions; publicação no Cloudflare Pages.
 - Sem banco: o site publicado guarda os dados da última coleta boa. A coleta seguinte lê esses arquivos para manter os dados quando uma fonte falhar.
-- Repositório: GitHub `concretesis/<repo>`, como o POA Legal. Não coloque nome pessoal nem conta pessoal no repositório, no site ou nos commits públicos.
+- Repositório: GitHub `concretesis/regulaos`, como o POA Legal. Não coloque nome pessoal nem conta pessoal no repositório, no site ou nos commits públicos.
+- Endereço: `https://regulaos.concretesis.dev`.
 
 ## Comandos
 
@@ -65,7 +66,7 @@ Node 24 ou mais novo: o Node executa os arquivos `.ts` direto, sem etapa de buil
 - Se o site publicado não tiver os arquivos, ou se eles não forem JSON válido, a coleta começa do zero.
 - As ações ficam presas a commits exatos, com a versão num comentário. Para atualizar, troque o hash e o comentário juntos.
 - Configuração no GitHub (Settings > Secrets and variables > Actions), criada à mão por quem administra o repositório:
-  - variáveis: `SITE_URL` (endereço público, sem barra no fim) e `CLOUDFLARE_PAGES_PROJECT` (nome do projeto no Pages);
+  - variáveis: `SITE_URL` (`https://regulaos.concretesis.dev`, sem barra no fim) e `CLOUDFLARE_PAGES_PROJECT` (nome do projeto no Pages);
   - segredos: `CLOUDFLARE_API_TOKEN` (só permissão de editar o Cloudflare Pages) e `CLOUDFLARE_ACCOUNT_ID`.
 - Sem essas variáveis, a rotina para no primeiro passo e diz o que falta.
 
@@ -94,7 +95,6 @@ O que funciona em cada fonte, formatos e limites: `docs/fontes.md` (a criar na e
 
 Decisões em aberto:
 
-- Endereço: subdomínio de `concretesis.dev` ou domínio próprio.
 - Meta de interesse e lista de quem vai receber o link.
 
 Etapas: 1 base · 2 teste das fontes · 3 coleta de normas · 4 coleta de instituições · 5 site local · 6 publicação automática.
