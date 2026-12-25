@@ -24,7 +24,7 @@ tmp/
 .idea/
 
 # Collected output
-data/
+/data/
 
 # Local tool settings
 .claude/

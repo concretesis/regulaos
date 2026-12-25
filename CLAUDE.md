@@ -53,8 +53,21 @@ Node 24 ou mais novo: o Node executa os arquivos `.ts` direto, sem etapa de buil
 - `src/site/format.ts`: rótulos de situação, datas no fuso de Brasília, corte da ementa, avisos de falha e posições do mapa por estado.
 - `src/site/data.ts`: lê `data/*.json` com as validações da coleta e interrompe a geração do site se algo faltar.
 - `src/pages/index.astro` e `src/components/`: a página única (normas, instituições, contato).
+- `src/pages/data/*.json.ts`: publica `normas.json` e `instituicoes.json` em `/data/`, para a coleta do dia seguinte partir da última coleta boa.
+- `.github/workflows/publish.yml`: rotina diária de coleta e publicação.
 - `src/styles/tokens.css`: único arquivo com as cores e as fontes do tema Dark / Signal.
 - `test/fixtures/`: respostas reais das fontes, gravadas em 24/12/2026. Os arquivos da Olinda são trechos, já sem campos de contato.
+
+## Publicação
+
+- O GitHub Actions roda todo dia às 7h de Brasília (10h UTC). Também pode ser disparado à mão na aba Actions.
+- Passos: `npm run check`, download de `/data/*.json` do site publicado, `npm run collect`, `npm run build` e publicação no Cloudflare Pages com `wrangler pages deploy`.
+- Se o site publicado não tiver os arquivos, ou se eles não forem JSON válido, a coleta começa do zero.
+- As ações ficam presas a commits exatos, com a versão num comentário. Para atualizar, troque o hash e o comentário juntos.
+- Configuração no GitHub (Settings > Secrets and variables > Actions), criada à mão por quem administra o repositório:
+  - variáveis: `SITE_URL` (endereço público, sem barra no fim) e `CLOUDFLARE_PAGES_PROJECT` (nome do projeto no Pages);
+  - segredos: `CLOUDFLARE_API_TOKEN` (só permissão de editar o Cloudflare Pages) e `CLOUDFLARE_ACCOUNT_ID`.
+- Sem essas variáveis, a rotina para no primeiro passo e diz o que falta.
 
 ## Regras do projeto (não quebrar)
 
