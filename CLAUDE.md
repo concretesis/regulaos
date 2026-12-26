@@ -64,6 +64,7 @@ Node 24 ou mais novo: o Node executa os arquivos `.ts` direto, sem etapa de buil
 - O GitHub Actions roda todo dia às 7h de Brasília (10h UTC). Também pode ser disparado à mão na aba Actions.
 - Passos: `npm run check`, download de `/data/*.json` do site publicado, `npm run collect`, `npm run build` e publicação no Cloudflare Pages com `wrangler pages deploy`.
 - Se o site publicado não tiver os arquivos, ou se eles não forem JSON válido, a coleta começa do zero.
+- O GitHub pausa rotinas agendadas de repositório público após 60 dias sem atividade. Para evitar isso, a tarefa `keepalive` da mesma rotina envia um commit vazio, em nome de `github-actions[bot]`, quando o último commit tem 50 dias ou mais. Só essa tarefa tem permissão de escrita; a de coleta e publicação continua só com leitura.
 - As ações ficam presas a commits exatos, com a versão num comentário. Para atualizar, troque o hash e o comentário juntos.
 - Configuração no GitHub (Settings > Secrets and variables > Actions), criada à mão por quem administra o repositório:
   - variáveis: `SITE_URL` (`https://regulaos.concretesis.dev`, sem barra no fim) e `CLOUDFLARE_PAGES_PROJECT` (nome do projeto no Pages);

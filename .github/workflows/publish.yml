@@ -67,3 +67,29 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist --project-name=${{ env.PAGES_PROJECT }} --branch=main
+
+  # GitHub pauses scheduled workflows in public repositories after 60 days
+  # without activity. If the last commit is 50 days old or more, push an empty
+  # commit so the daily run keeps going. Kept apart from the publish job so the
+  # write permission never reaches npm packages.
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Keep the schedule active
+        run: |
+          age=$(( ($(date +%s) - $(git log -1 --format=%ct)) / 86400 ))
+          if [ "$age" -lt 50 ]; then
+            echo "Último commit há $age dias; nada a fazer."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "Keep the daily schedule active" \
+            -m "No commits in $age days; GitHub pauses scheduled workflows in public repositories after 60 days without activity."
+          git push
+          echo "::notice::Commit vazio enviado após $age dias sem commits."
