@@ -3,7 +3,7 @@ import type { SiteData } from "./data.ts";
 import type { MainPage, SitemapEntry } from "./discovery.ts";
 import { formatCount, formatMonth, normDescription, normPath, officialTitle } from "./format.ts";
 import { bodyListings, lastChange, monthListings } from "./listings.ts";
-import { themesWithNorms } from "./themes.ts";
+import { themeInText, themesWithNorms } from "./themes.ts";
 
 export interface SitePage extends MainPage, SitemapEntry {
   /** Listed in llms.txt; norm and month pages are reached from these. */
@@ -26,8 +26,8 @@ export function sitePages({ norms }: SiteData): SitePage[] {
     },
     ...bodyListings(norms).map(({ body, recent }) => ({
       path: `/${body.slug}/`,
-      title: `Normas do ${body.source}`,
-      description: `Normas do ${body.name} dos últimos ${norms.windowDays} dias.`,
+      title: `Normas ${body.of} ${body.source}`,
+      description: `Normas ${body.of} ${body.name} dos últimos ${norms.windowDays} dias.`,
       lastmod: lastChange(recent, collected),
       main: true,
     })),
@@ -41,7 +41,7 @@ export function sitePages({ norms }: SiteData): SitePage[] {
     ...themes.map(({ theme, norms: list }) => ({
       path: `/temas/${theme.slug}/`,
       title: theme.name,
-      description: `${formatCount(list.length)} normas sobre ${theme.name.toLowerCase()}.`,
+      description: `${formatCount(list.length)} normas sobre ${themeInText(theme)}.`,
       lastmod: lastChange(list, collected),
       main: true,
     })),

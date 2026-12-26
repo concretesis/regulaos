@@ -76,6 +76,14 @@ describe("sitePages", () => {
     expect(() => renderSitemap(pages)).not.toThrow();
   });
 
+  it("uses the right article for each body and keeps proper nouns capitalized", () => {
+    const page = (path: string) => pages.find((p) => p.path === path);
+    expect(page("/cvm/")?.title).toBe("Normas da CVM");
+    expect(page("/cvm/")?.description).toMatch(/^Normas da Comissão de Valores Mobiliários /);
+    expect(page("/cmn/")?.description).toMatch(/^Normas do Conselho Monetário Nacional /);
+    expect(page("/temas/pix/")?.description).toMatch(/sobre Pix\.$/);
+  });
+
   it("keeps norm and month pages out of the llms.txt list", () => {
     const main = pages.filter((p) => p.main).map((p) => p.path);
     expect(main).toContain("/temas/pix/");

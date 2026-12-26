@@ -4,7 +4,7 @@ import ListingPage from "../../components/ListingPage.astro";
 import { loadSiteData } from "../../site/data.ts";
 import { formatCount } from "../../site/format.ts";
 import { statusesFor } from "../../site/listings.ts";
-import { themesWithNorms, type Theme } from "../../site/themes.ts";
+import { themeInText, themesWithNorms, type Theme } from "../../site/themes.ts";
 
 export function getStaticPaths() {
   return themesWithNorms(loadSiteData().norms.norms).map(({ theme, norms }) => ({
@@ -21,7 +21,7 @@ interface Props {
 const { theme, norms: list } = Astro.props;
 const { norms } = loadSiteData();
 const title = `${theme.name}: normas do BCB, do CMN e da CVM | RegulaOS`;
-const description = `${formatCount(list.length)} normas do BCB, do CMN e da CVM sobre ${theme.name.toLowerCase()}, com ementa oficial, situação informada pela fonte e link para o texto oficial.`;
+const description = `${formatCount(list.length)} normas do BCB, do CMN e da CVM sobre ${themeInText(theme)}, com ementa oficial, situação informada pela fonte e link para o texto oficial.`;
 ---
 
 <ListingPage

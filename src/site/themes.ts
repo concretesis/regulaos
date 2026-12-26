@@ -7,13 +7,15 @@ import type { Norm } from "../collect/types.ts";
 export interface Theme {
   slug: string;
   name: string;
+  /** Keep the capital letter inside a sentence ("sobre Pix"). */
+  properNoun?: boolean;
   /** Plain-language description of the rule, shown on the theme page. */
   rule: string;
   pattern: RegExp;
 }
 
 export const THEMES: readonly Theme[] = [
-  { slug: "pix", name: "Pix", rule: 'a ementa cita "Pix"', pattern: /\bpix\b/ },
+  { slug: "pix", name: "Pix", properNoun: true, rule: 'a ementa cita "Pix"', pattern: /\bpix\b/ },
   {
     slug: "ativos-virtuais",
     name: "Ativos virtuais",
@@ -53,4 +55,9 @@ export function themesWithNorms<T extends Pick<Norm, "summary">>(norms: readonly
   return THEMES.map((theme) => ({ theme, norms: norms.filter((n) => themesOf(n).includes(theme)) })).filter(
     (entry) => entry.norms.length >= MIN_THEME_NORMS,
   );
+}
+
+/** The theme name as it reads in the middle of a sentence. */
+export function themeInText(theme: Theme): string {
+  return theme.properNoun ? theme.name : theme.name.toLowerCase();
 }

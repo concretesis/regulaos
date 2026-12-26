@@ -19,15 +19,15 @@ interface Props {
 const { listing } = Astro.props;
 const { norms } = loadSiteData();
 const { body, recent, total } = listing;
-const title = `Normas recentes do ${body.source} (${body.name}) | RegulaOS`;
-const description = `${formatCount(recent.length)} normas do ${body.name} nos últimos ${norms.windowDays} dias, com ementa oficial, situação informada pela fonte e link para o texto oficial.`;
+const title = `Normas recentes ${body.of} ${body.source} (${body.name}) | RegulaOS`;
+const description = `${formatCount(recent.length)} normas ${body.of} ${body.name} nos últimos ${norms.windowDays} dias, com ementa oficial, situação informada pela fonte e link para o texto oficial.`;
 ---
 
 <ListingPage
   {title}
   {description}
   path={`/${body.slug}/`}
-  heading={`Normas do ${body.name}`}
+  heading={`Normas ${body.of} ${body.name}`}
   crumbs={[{ name: "Início", path: "/" }, { name: body.source, path: `/${body.slug}/` }]}
   norms={recent}
   sources={statusesFor(norms, [body.source])}
@@ -36,7 +36,7 @@ const description = `${formatCount(recent.length)} normas do ${body.name} nos ú
   <p>
     <span class="mono">{formatCount(recent.length)}</span> normas publicadas desde{" "}
     <span class="mono">{formatDate(norms.since)}</span>. O arquivo do RegulaOS guarda{" "}
-    <span class="mono">{formatCount(total)}</span> normas do {body.source}; as mais antigas estão no{" "}
+    <span class="mono">{formatCount(total)}</span> normas {body.of} {body.source}; as mais antigas estão no{" "}
     <a href="/arquivo/">arquivo por mês</a>.
   </p>
   <p>O resumo é a ementa oficial. Para a situação de cada norma, vale sempre o texto oficial.</p>
