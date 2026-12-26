@@ -1,9 +1,8 @@
 ---
-const EMAIL = "contato@concretesis.dev";
+import { CONTACT_EMAIL, mailto } from "../site/contact.ts";
 
-// One subject per button, so each kind of interest can be counted in the inbox.
+// The e-mail alert invitation sits below the norms table (AlertBlock), with the same subject.
 const options = [
-  { label: "Quero receber as normas novas por e-mail", subject: "RegulaOS: normas por e-mail" },
   { label: "Quero mais dados sobre as instituições", subject: "RegulaOS: dados de instituições" },
   { label: "Tenho outra sugestão", subject: "RegulaOS: sugestão" },
 ];
@@ -14,13 +13,13 @@ const options = [
     <h2 class="section-title" id="contato-title">O que faria falta para você?</h2>
     <p class="section-lead">
       O RegulaOS está começando. Se esses dados servem para o seu trabalho, escolha uma opção. Ela abre um e-mail para{" "}
-      <a href={`mailto:${EMAIL}`}>{EMAIL}</a>, e você conta com suas palavras o que precisa.
+      <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>, e você conta com suas palavras o que precisa.
     </p>
     <ul class="options">
       {
         options.map((o) => (
           <li>
-            <a class="option" href={`mailto:${EMAIL}?subject=${encodeURIComponent(o.subject)}`}>
+            <a class="option" href={mailto(o.subject)}>
               {o.label}
             </a>
           </li>

@@ -1,0 +1,174 @@
+---
+import "@fontsource-variable/space-grotesk/wght.css";
+import "@fontsource/ibm-plex-mono/latin-400.css";
+import "@fontsource/ibm-plex-mono/latin-500.css";
+import "../styles/global.css";
+import { absoluteUrl, SITE_NAME } from "../site/site.ts";
+
+interface Props {
+  title: string;
+  description: string;
+  /** Site path of this page, used for the canonical URL. */
+  path: string;
+  /** Pages that must stay out of search results, such as the 404. */
+  noindex?: boolean;
+  ogType?: "website" | "article";
+  /** schema.org objects, written as one JSON-LD script each. */
+  jsonLd?: object[];
+  skipTarget?: string;
+}
+
+const { title, description, path, noindex = false, ogType = "website", jsonLd = [], skipTarget = "conteudo" } =
+  Astro.props;
+const canonical = absoluteUrl(path);
+const image = absoluteUrl("/og.png");
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#111111" />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="RegulaOS: normas do BCB, do CMN e da CVM" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+    {jsonLd.map((data) => <script type="application/ld+json" set:html={JSON.stringify(data).replaceAll("<", "\\u003c")} />)}
+  </head>
+  <body>
+    <a class="skip" href={`#${skipTarget}`}>Pular para o conteúdo</a>
+    <header class="top">
+      <div class="wrap top-inner">
+        <a class="wordmark" href="/">RegulaOS</a>
+        <nav aria-label="Seções">
+          <ul>
+            <li><a href="/#normas">Normas</a></li>
+            <li><a href="/temas/">Temas</a></li>
+            <li><a href="/arquivo/">Arquivo</a></li>
+            <li><a href="/#instituicoes">Instituições</a></li>
+            <li><a href="/#contato">Contato</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="conteudo">
+      <slot />
+    </main>
+
+    <footer class="bottom">
+      <div class="wrap bottom-inner">
+        <p>
+          Portal independente, sem vínculo com o Banco Central do Brasil, o Conselho Monetário Nacional ou a Comissão de
+          Valores Mobiliários. Os dados vêm das páginas e APIs públicas do{" "}
+          <a href="https://www.bcb.gov.br" rel="external">BCB</a> e da{" "}
+          <a href="https://www.gov.br/cvm" rel="external">CVM</a>. Confira sempre o texto oficial.
+        </p>
+        <p class="studio">
+          <a href="https://concretesis.dev">Concretesis</a>
+          <span class="mono">CS—012</span>
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .skip {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 10;
+    padding: 0.5rem 0.75rem;
+    background: var(--color-accent);
+    color: var(--color-accent-foreground);
+    transform: translateY(-200%);
+  }
+
+  .skip:focus {
+    transform: none;
+  }
+
+  .top-inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2rem;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 1.25rem;
+  }
+
+  .wordmark {
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+  }
+
+  .wordmark::before {
+    content: "";
+    display: inline-block;
+    width: 0.625rem;
+    height: 0.625rem;
+    margin-right: 0.5rem;
+    background: var(--color-accent);
+  }
+
+  nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+  }
+
+  nav a {
+    color: var(--color-text-secondary);
+    font-size: 0.9375rem;
+    text-decoration: none;
+  }
+
+  nav a:hover {
+    color: var(--color-text);
+  }
+
+  .bottom {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .bottom-inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem 3rem;
+    justify-content: space-between;
+    padding-block: 2.5rem 3rem;
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+  }
+
+  .bottom-inner p:first-child {
+    max-width: var(--measure);
+  }
+
+  .studio {
+    display: flex;
+    gap: 1rem;
+    align-items: baseline;
+  }
+
+  .studio a {
+    color: var(--color-text);
+  }
+</style>

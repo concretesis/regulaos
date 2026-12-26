@@ -1,0 +1,223 @@
+---
+import type { ArchivedNorm } from "../../collect/snapshot.ts";
+import NormList from "../../components/NormList.astro";
+import SourceLine from "../../components/SourceLine.astro";
+import Base from "../../layouts/Base.astro";
+import { bodyOf } from "../../site/bodies.ts";
+import { loadSiteData } from "../../site/data.ts";
+import {
+  formatCollectedAt,
+  formatDate,
+  formatLongDate,
+  normDescription,
+  normPageTitle,
+  normPath,
+  officialTitle,
+  statusLabel,
+} from "../../site/format.ts";
+import { relatedNorms } from "../../site/related.ts";
+import { breadcrumbLd, normLd } from "../../site/structured.ts";
+import { themesOf, themesWithNorms } from "../../site/themes.ts";
+
+export function getStaticPaths() {
+  const { norms } = loadSiteData();
+  return norms.norms.map((norm) => ({ params: { id: norm.id }, props: { norm } }));
+}
+
+interface Props {
+  norm: ArchivedNorm;
+}
+
+const { norm } = Astro.props;
+const { norms } = loadSiteData();
+const body = bodyOf(norm.source);
+const source = norms.sources.find((s) => (s.id === "cvm") === (norm.source === "CVM"));
+const status = statusLabel(norm.status);
+const title = officialTitle(norm);
+const related = relatedNorms(norm, norms.norms);
+const themePages = new Set(themesWithNorms(norms.norms).map((t) => t.theme.slug));
+const themes = themesOf(norm).filter((t) => themePages.has(t.slug));
+const officialSite = norm.source === "CVM" ? "da CVM" : "do BCB";
+const crumbs = [
+  { name: "Início", path: "/" },
+  { name: norm.source, path: `/${body.slug}/` },
+  { name: title, path: normPath(norm) },
+];
+---
+
+<Base
+  title={normPageTitle(norm)}
+  description={normDescription(norm)}
+  path={normPath(norm)}
+  ogType="article"
+  jsonLd={[normLd(norm), breadcrumbLd(crumbs)]}
+>
+  <article class="wrap norm-page">
+    <nav class="crumbs" aria-label="Caminho">
+      <ol>
+        {crumbs.slice(0, -1).map((c) => <li><a href={c.path}>{c.name}</a></li>)}
+        <li aria-current="page">{title}</li>
+      </ol>
+    </nav>
+
+    <h1>{title}</h1>
+
+    <dl class="facts">
+      <div>
+        <dt>Órgão</dt>
+        <dd><a href={`/${body.slug}/`}>{body.name}</a></dd>
+      </div>
+      <div>
+        <dt>Data da norma</dt>
+        <dd><time datetime={norm.date}>{formatLongDate(norm.date)}</time></dd>
+      </div>
+      <div>
+        <dt>Situação</dt>
+        <dd>
+          <span class={`badge badge-${status.tone}`}>{status.label}</span>
+          <span class="checked">
+            conferida na fonte em <time class="mono" datetime={norm.checkedAt}>{formatCollectedAt(norm.checkedAt)}</time>{" "}
+            (Brasília)
+          </span>
+        </dd>
+      </div>
+      {
+        themes.length > 0 && (
+          <div>
+            <dt>Temas</dt>
+            <dd class="themes">
+              {themes.map((t) => (
+                <a href={`/temas/${t.slug}/`}>{t.name}</a>
+              ))}
+            </dd>
+          </div>
+        )
+      }
+    </dl>
+
+    <section aria-labelledby="ementa">
+      <h2 id="ementa">Ementa oficial</h2>
+      <p class="summary">{norm.summary === "" ? "Ementa não informada pela fonte." : norm.summary}</p>
+    </section>
+
+    <p class="official">
+      <a href={norm.url} rel="external noopener">Ler o texto oficial no site {officialSite}</a>
+    </p>
+
+    <p class="note">
+      A situação é a informada pela fonte na data da conferência. Vale sempre o texto oficial. O RegulaOS não dá parecer
+      jurídico ou contábil.
+    </p>
+
+    {source && <SourceLine name={source.name} status={source} />}
+
+    {
+      related.cites.length > 0 && (
+        <section aria-labelledby="cita">
+          <h2 id="cita">Normas citadas nesta ementa</h2>
+          <NormList norms={related.cites} />
+        </section>
+      )
+    }
+    {
+      related.citedBy.length > 0 && (
+        <section aria-labelledby="citada">
+          <h2 id="citada">Normas cuja ementa cita esta</h2>
+          <NormList norms={related.citedBy} />
+        </section>
+      )
+    }
+    {
+      related.sameTheme.length > 0 && (
+        <section aria-labelledby="tema">
+          <h2 id="tema">Do mesmo órgão e tema</h2>
+          <NormList norms={related.sameTheme} />
+        </section>
+      )
+    }
+
+    <p class="back">
+      <a href="/#normas">Ver as normas dos últimos {norms.windowDays} dias</a>
+      <span class="mono">desde {formatDate(norms.since)}</span>
+    </p>
+  </article>
+</Base>
+
+<style>
+  .norm-page {
+    padding-block: clamp(2rem, 6vw, 4rem) clamp(3rem, 8vw, 5rem);
+  }
+
+  .norm-page > :global(* + *) {
+    margin-top: 2rem;
+  }
+
+  h1 {
+    font-size: clamp(1.875rem, 1.2rem + 2.6vw, 3rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  h2 {
+    margin-bottom: 0.75rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  .facts {
+    display: grid;
+    gap: 0.75rem 2rem;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    padding-block: 1.25rem;
+    border-block: 1px solid var(--color-border);
+  }
+
+  dt {
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+  }
+
+  dd {
+    margin-top: 0.25rem;
+  }
+
+  .checked {
+    display: block;
+    margin-top: 0.375rem;
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+  }
+
+  .themes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
+
+  .summary {
+    max-width: var(--measure);
+    font-size: 1.0625rem;
+  }
+
+  .official a {
+    display: inline-block;
+    padding: 0.625rem 1rem;
+    background: var(--color-accent);
+    color: var(--color-accent-foreground);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .note,
+  .back {
+    max-width: var(--measure);
+    color: var(--color-text-secondary);
+    font-size: 0.9375rem;
+  }
+
+  .back .mono {
+    margin-left: 0.5rem;
+    color: var(--color-text-muted);
+  }
+</style>

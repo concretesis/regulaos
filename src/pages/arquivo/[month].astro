@@ -1,0 +1,41 @@
+---
+import type { MonthListing } from "../../site/listings.ts";
+import ListingPage from "../../components/ListingPage.astro";
+import { loadSiteData } from "../../site/data.ts";
+import { formatCount, formatMonth } from "../../site/format.ts";
+import { monthListings, statusesFor } from "../../site/listings.ts";
+
+export function getStaticPaths() {
+  return monthListings(loadSiteData().norms.norms).map((listing) => ({
+    params: { month: listing.month },
+    props: { listing },
+  }));
+}
+
+interface Props {
+  listing: MonthListing;
+}
+
+const { listing } = Astro.props;
+const { norms } = loadSiteData();
+const name = formatMonth(listing.month);
+---
+
+<ListingPage
+  title={`Normas do BCB, do CMN e da CVM de ${name} | RegulaOS`}
+  description={`${formatCount(listing.norms.length)} normas do BCB, do CMN e da CVM datadas de ${name}, com ementa oficial, situação informada pela fonte e link para o texto oficial.`}
+  path={`/arquivo/${listing.month}/`}
+  heading={`Normas de ${name}`}
+  crumbs={[
+    { name: "Início", path: "/" },
+    { name: "Arquivo", path: "/arquivo/" },
+    { name, path: `/arquivo/${listing.month}/` },
+  ]}
+  norms={listing.norms}
+  sources={statusesFor(norms, ["BCB", "CMN", "CVM"])}
+>
+  <p>
+    <span class="mono">{formatCount(listing.norms.length)}</span> normas com data em {name}. O resumo é a ementa oficial;
+    para a situação, vale sempre o texto oficial.
+  </p>
+</ListingPage>

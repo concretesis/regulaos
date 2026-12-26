@@ -1,0 +1,45 @@
+---
+import type { ArchivedNorm } from "../../collect/snapshot.ts";
+import ListingPage from "../../components/ListingPage.astro";
+import { loadSiteData } from "../../site/data.ts";
+import { formatCount } from "../../site/format.ts";
+import { statusesFor } from "../../site/listings.ts";
+import { themesWithNorms, type Theme } from "../../site/themes.ts";
+
+export function getStaticPaths() {
+  return themesWithNorms(loadSiteData().norms.norms).map(({ theme, norms }) => ({
+    params: { slug: theme.slug },
+    props: { theme, norms },
+  }));
+}
+
+interface Props {
+  theme: Theme;
+  norms: ArchivedNorm[];
+}
+
+const { theme, norms: list } = Astro.props;
+const { norms } = loadSiteData();
+const title = `${theme.name}: normas do BCB, do CMN e da CVM | RegulaOS`;
+const description = `${formatCount(list.length)} normas do BCB, do CMN e da CVM sobre ${theme.name.toLowerCase()}, com ementa oficial, situação informada pela fonte e link para o texto oficial.`;
+---
+
+<ListingPage
+  {title}
+  {description}
+  path={`/temas/${theme.slug}/`}
+  heading={`${theme.name}`}
+  crumbs={[
+    { name: "Início", path: "/" },
+    { name: "Temas", path: "/temas/" },
+    { name: theme.name, path: `/temas/${theme.slug}/` },
+  ]}
+  norms={list}
+  sources={statusesFor(norms, ["BCB", "CMN", "CVM"])}
+  empty="Nenhuma norma com este tema no arquivo."
+>
+  <p>
+    <span class="mono">{formatCount(list.length)}</span> normas no arquivo do RegulaOS. Uma norma entra neste tema quando{" "}
+    {theme.rule}. A regra é automática e só olha as palavras da ementa: confira o texto oficial.
+  </p>
+</ListingPage>

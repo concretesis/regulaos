@@ -1,6 +1,7 @@
 ---
-import type { NormsSnapshot } from "../collect/snapshot.ts";
-import { excerpt, formatCount, formatDate, normTitle, statusLabel } from "../site/format.ts";
+import { recentNorms, type NormsSnapshot } from "../collect/snapshot.ts";
+import { excerpt, formatCount, formatDate, normPath, normTitle, statusLabel } from "../site/format.ts";
+import AlertBlock from "./AlertBlock.astro";
 import SourceLine from "./SourceLine.astro";
 
 interface Props {
@@ -10,7 +11,8 @@ interface Props {
 const { snapshot } = Astro.props;
 const EXCERPT_LENGTH = 240;
 const bodies = ["BCB", "CMN", "CVM"] as const;
-const countBy = (body: string) => snapshot.norms.filter((n) => n.source === body).length;
+const recent = recentNorms(snapshot);
+const countBy = (body: string) => recent.filter((n) => n.source === body).length;
 ---
 
 <section class="section" id="normas" aria-labelledby="normas-title">
@@ -27,13 +29,13 @@ const countBy = (body: string) => snapshot.norms.filter((n) => n.source === body
     </div>
 
     {
-      snapshot.norms.length === 0 ? (
+      recent.length === 0 ? (
         <p class="empty">Nenhuma norma desses tipos foi publicada no período, ou ainda não há dados coletados.</p>
       ) : (
         <>
           <div class="filter" role="group" aria-label="Filtrar por órgão" data-filter hidden>
             <button type="button" aria-pressed="true" data-body="all">
-              Todas <span class="mono">{formatCount(snapshot.norms.length)}</span>
+              Todas <span class="mono">{formatCount(recent.length)}</span>
             </button>
             {bodies.map((body) => (
               <button type="button" aria-pressed="false" data-body={body} disabled={countBy(body) === 0}>
@@ -54,7 +56,7 @@ const countBy = (body: string) => snapshot.norms.filter((n) => n.source === body
               </tr>
             </thead>
             <tbody>
-              {snapshot.norms.map((norm) => {
+              {recent.map((norm) => {
                 const short = excerpt(norm.summary, EXCERPT_LENGTH);
                 const status = statusLabel(norm.status);
                 return (
@@ -63,9 +65,9 @@ const countBy = (body: string) => snapshot.norms.filter((n) => n.source === body
                       <time datetime={norm.date}>{formatDate(norm.date)}</time>
                     </td>
                     <td class="title">
-                      <a href={norm.url} rel="external noopener" target="_blank">
-                        {normTitle(norm)}
-                        <span class="visually-hidden"> (texto oficial, abre em nova aba)</span>
+                      <a href={normPath(norm)}>{normTitle(norm)}</a>
+                      <a class="official" href={norm.url} rel="external noopener">
+                        texto oficial<span class="visually-hidden"> da {normTitle(norm)}</span>
                       </a>
                     </td>
                     <td class="summary">
@@ -97,6 +99,13 @@ const countBy = (body: string) => snapshot.norms.filter((n) => n.source === body
         </>
       )
     }
+
+    <p class="more-pages">
+      Páginas por órgão: <a href="/bcb/">BCB</a>, <a href="/cmn/">CMN</a> e <a href="/cvm/">CVM</a>. Normas mais antigas
+      ficam no <a href="/arquivo/">arquivo por mês</a>, e há páginas por <a href="/temas/">tema</a>.
+    </p>
+
+    <AlertBlock />
   </div>
 </section>
 
@@ -200,6 +209,20 @@ const countBy = (body: string) => snapshot.norms.filter((n) => n.source === body
     text-align: left;
   }
 
+  .more-pages {
+    max-width: var(--measure);
+    margin-top: 1.5rem;
+    color: var(--color-text-secondary);
+    font-size: 0.9375rem;
+  }
+
+  .title .official {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+  }
+
   .norms td {
     padding: 1rem 1rem 1rem 0;
     border-bottom: 1px solid var(--color-border);
@@ -275,32 +298,6 @@ const countBy = (body: string) => snapshot.norms.filter((n) => n.source === body
   .status {
     width: 12rem;
     padding-right: 0;
-  }
-
-  .badge {
-    display: inline-block;
-    padding: 0.125rem 0.5rem;
-    border: 1px solid currentColor;
-    border-radius: var(--radius);
-    font-size: 0.8125rem;
-    line-height: 1.4;
-  }
-
-  .badge-neutral {
-    color: var(--color-status-neutral);
-  }
-
-  .badge-danger {
-    color: var(--color-status-danger);
-  }
-
-  .badge-info {
-    color: var(--color-status-info);
-  }
-
-  .badge-inactive {
-    border-color: var(--color-status-inactive-border);
-    color: var(--color-status-inactive);
   }
 
   @media (max-width: 48rem) {

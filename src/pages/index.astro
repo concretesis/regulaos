@@ -1,12 +1,10 @@
 ---
-import "@fontsource-variable/space-grotesk/wght.css";
-import "@fontsource/ibm-plex-mono/latin-400.css";
-import "@fontsource/ibm-plex-mono/latin-500.css";
-import "../styles/global.css";
 import ContactSection from "../components/ContactSection.astro";
 import InstitutionsSection from "../components/InstitutionsSection.astro";
 import NormsSection from "../components/NormsSection.astro";
+import Base from "../layouts/Base.astro";
 import { loadSiteData } from "../site/data.ts";
+import { datasetLd, organizationLd, websiteLd } from "../site/structured.ts";
 
 const { norms, institutions } = loadSiteData();
 const title = "RegulaOS: normas recentes do BCB, do CMN e da CVM";
@@ -14,120 +12,23 @@ const description =
   "Normas recentes do BCB, do CMN e da CVM e a contagem das instituições em funcionamento, com a fonte e a data de cada coleta.";
 ---
 
-<!doctype html>
-<html lang="pt-BR">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <meta name="theme-color" content="#111111" />
-  </head>
-  <body>
-    <a class="skip" href="#normas">Pular para as normas</a>
-    <header class="top">
-      <div class="wrap top-inner">
-        <a class="wordmark" href="/">RegulaOS</a>
-        <nav aria-label="Seções">
-          <ul>
-            <li><a href="#normas">Normas</a></li>
-            <li><a href="#instituicoes">Instituições</a></li>
-            <li><a href="#contato">Contato</a></li>
-          </ul>
-        </nav>
-      </div>
-    </header>
+<Base title={title} description={description} path="/" skipTarget="normas" jsonLd={[websiteLd(), organizationLd(), datasetLd(norms)]}>
+  <div class="wrap intro">
+    <h1>
+      Normas recentes do BCB, do CMN e da CVM e as instituições em funcionamento, com a fonte e a data de cada coleta.
+    </h1>
+    <p>
+      Cada norma leva ao texto oficial. Este portal não substitui a leitura da norma nem dá parecer jurídico ou
+      contábil.
+    </p>
+  </div>
 
-    <main>
-      <div class="wrap intro">
-        <h1>
-          Normas recentes do BCB, do CMN e da CVM e as instituições em funcionamento, com a fonte e a data de cada coleta.
-        </h1>
-        <p>
-          Cada norma leva ao texto oficial. Este portal não substitui a leitura da norma nem dá parecer jurídico ou
-          contábil.
-        </p>
-      </div>
-
-      <NormsSection snapshot={norms} />
-      <InstitutionsSection snapshot={institutions} />
-      <ContactSection />
-    </main>
-
-    <footer class="bottom">
-      <div class="wrap bottom-inner">
-        <p>
-          Portal independente, sem vínculo com o Banco Central do Brasil, o Conselho Monetário Nacional ou a Comissão de
-          Valores Mobiliários. Os dados vêm das páginas e APIs públicas do{" "}
-          <a href="https://www.bcb.gov.br" rel="external">BCB</a> e da{" "}
-          <a href="https://www.gov.br/cvm" rel="external">CVM</a>. Confira sempre o texto oficial.
-        </p>
-        <p class="studio">
-          <a href="https://concretesis.dev">Concretesis</a>
-          <span class="mono">CS—012</span>
-        </p>
-      </div>
-    </footer>
-  </body>
-</html>
+  <NormsSection snapshot={norms} />
+  <InstitutionsSection snapshot={institutions} />
+  <ContactSection />
+</Base>
 
 <style>
-  .skip {
-    position: absolute;
-    top: 0.5rem;
-    left: 0.5rem;
-    z-index: 10;
-    padding: 0.5rem 0.75rem;
-    background: var(--color-accent);
-    color: var(--color-accent-foreground);
-    transform: translateY(-200%);
-  }
-
-  .skip:focus {
-    transform: none;
-  }
-
-  .top-inner {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem 2rem;
-    align-items: center;
-    justify-content: space-between;
-    padding-block: 1.25rem;
-  }
-
-  .wordmark {
-    font-size: 1.125rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    text-decoration: none;
-  }
-
-  .wordmark::before {
-    content: "";
-    display: inline-block;
-    width: 0.625rem;
-    height: 0.625rem;
-    margin-right: 0.5rem;
-    background: var(--color-accent);
-  }
-
-  nav ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1.5rem;
-  }
-
-  nav a {
-    color: var(--color-text-secondary);
-    font-size: 0.9375rem;
-    text-decoration: none;
-  }
-
-  nav a:hover {
-    color: var(--color-text);
-  }
-
   .intro {
     padding-block: clamp(3rem, 10vw, 7rem) clamp(2.5rem, 6vw, 4.5rem);
   }
@@ -146,33 +47,5 @@ const description =
     margin-top: 1.5rem;
     color: var(--color-text-secondary);
     font-size: 1.0625rem;
-  }
-
-  .bottom {
-    border-top: 1px solid var(--color-border);
-  }
-
-  .bottom-inner {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.5rem 3rem;
-    justify-content: space-between;
-    padding-block: 2.5rem 3rem;
-    color: var(--color-text-muted);
-    font-size: 0.875rem;
-  }
-
-  .bottom-inner p:first-child {
-    max-width: var(--measure);
-  }
-
-  .studio {
-    display: flex;
-    gap: 1rem;
-    align-items: baseline;
-  }
-
-  .studio a {
-    color: var(--color-text);
   }
 </style>

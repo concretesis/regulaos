@@ -1,0 +1,34 @@
+---
+import ListingPage from "../../components/ListingPage.astro";
+import { loadSiteData } from "../../site/data.ts";
+import { formatCount } from "../../site/format.ts";
+import { statusesFor } from "../../site/listings.ts";
+import { MIN_THEME_NORMS, themesWithNorms } from "../../site/themes.ts";
+
+const { norms } = loadSiteData();
+const themes = themesWithNorms(norms.norms);
+---
+
+<ListingPage
+  title="Temas das normas do BCB, do CMN e da CVM | RegulaOS"
+  description="Normas do BCB, do CMN e da CVM agrupadas por tema, como Pix, ativos virtuais, câmbio e crédito rural, a partir das palavras da ementa oficial."
+  path="/temas/"
+  heading="Temas"
+  crumbs={[{ name: "Início", path: "/" }, { name: "Temas", path: "/temas/" }]}
+  sources={statusesFor(norms, ["BCB", "CMN", "CVM"])}
+>
+  <p>
+    Cada tema reúne as normas do arquivo cuja ementa oficial tem certas palavras. A regra de cada tema está na página dele.
+    Só aparecem temas com pelo menos {MIN_THEME_NORMS} normas.
+  </p>
+  <ul class="index-list" slot="after">
+    {
+      themes.map(({ theme, norms: list }) => (
+        <li>
+          <a href={`/temas/${theme.slug}/`}>{theme.name}</a>
+          <span class="mono">{formatCount(list.length)} normas</span>
+        </li>
+      ))
+    }
+  </ul>
+</ListingPage>

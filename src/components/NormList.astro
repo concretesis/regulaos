@@ -1,0 +1,66 @@
+---
+import type { ArchivedNorm } from "../collect/snapshot.ts";
+import { excerpt, formatDate, normPath, officialTitle, statusLabel } from "../site/format.ts";
+
+interface Props {
+  norms: readonly ArchivedNorm[];
+  /** Characters of ementa to show; the full text is on the norm's page. */
+  excerptLength?: number;
+}
+
+const { norms, excerptLength = 200 } = Astro.props;
+---
+
+<ul class="norm-list">
+  {
+    norms.map((norm) => {
+      const status = statusLabel(norm.status);
+      return (
+        <li>
+          <p class="norm-head">
+            <time class="mono" datetime={norm.date}>{formatDate(norm.date)}</time>
+            <a href={normPath(norm)}>{officialTitle(norm)}</a>
+            <span class={`badge badge-${status.tone}`}>{status.label}</span>
+          </p>
+          <p class="norm-summary">
+            {norm.summary === "" ? "Ementa não informada pela fonte." : excerpt(norm.summary, excerptLength).text}
+          </p>
+        </li>
+      );
+    })
+  }
+</ul>
+
+<style>
+  .norm-list {
+    border-top: 1px solid var(--color-border);
+  }
+
+  li {
+    padding-block: 1rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .norm-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem 1rem;
+    align-items: baseline;
+  }
+
+  time {
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+  }
+
+  .norm-head a {
+    font-weight: 600;
+  }
+
+  .norm-summary {
+    max-width: var(--measure);
+    margin-top: 0.375rem;
+    color: var(--color-text-secondary);
+    font-size: 0.9375rem;
+  }
+</style>

@@ -1,0 +1,79 @@
+---
+import type { ArchivedNorm, SourceStatus } from "../collect/snapshot.ts";
+import Base from "../layouts/Base.astro";
+import { breadcrumbLd } from "../site/structured.ts";
+import NormList from "./NormList.astro";
+import SourceLine from "./SourceLine.astro";
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  heading: string;
+  crumbs: { name: string; path: string }[];
+  /** Left out on index pages, which list links in the default slot instead. */
+  norms?: readonly ArchivedNorm[];
+  sources: readonly SourceStatus[];
+  empty?: string;
+}
+
+const { title, description, path, heading, crumbs, norms, sources, empty } = Astro.props;
+---
+
+<Base {title} {description} {path} jsonLd={[breadcrumbLd(crumbs)]}>
+  <div class="wrap listing">
+    <nav class="crumbs" aria-label="Caminho">
+      <ol>
+        {crumbs.slice(0, -1).map((c) => <li><a href={c.path}>{c.name}</a></li>)}
+        <li aria-current="page">{crumbs.at(-1)?.name}</li>
+      </ol>
+    </nav>
+
+    <h1>{heading}</h1>
+    <div class="lead"><slot /></div>
+
+    <div class="sources">
+      {sources.map((s) => <SourceLine name={s.name} status={s} />)}
+    </div>
+
+    {norms && (norms.length === 0 ? <p class="empty">{empty}</p> : <NormList {norms} />)}
+
+    <slot name="after" />
+  </div>
+</Base>
+
+<style>
+  .listing {
+    padding-block: clamp(2rem, 6vw, 4rem) clamp(3rem, 8vw, 5rem);
+  }
+
+  .listing > :global(* + *) {
+    margin-top: 1.75rem;
+  }
+
+  h1 {
+    max-width: 28ch;
+    font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  .lead {
+    max-width: var(--measure);
+    color: var(--color-text-secondary);
+  }
+
+  .lead :global(p + p) {
+    margin-top: 0.75rem;
+  }
+
+  .sources {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .empty {
+    color: var(--color-text-secondary);
+  }
+</style>

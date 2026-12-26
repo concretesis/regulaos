@@ -10,7 +10,7 @@ import {
   parsePreviousInstitutions,
   type PanoramaResult,
 } from "./institutions.ts";
-import { attempt, buildSnapshot, parsePreviousSnapshot } from "./snapshot.ts";
+import { archiveSince, attempt, buildSnapshot, parsePreviousSnapshot } from "./snapshot.ts";
 import { subtractDays, toSaoPauloDate } from "./dates.ts";
 import { failureMessage } from "./types.ts";
 
@@ -39,18 +39,21 @@ const now = new Date();
 const since = subtractDays(toSaoPauloDate(now), WINDOW_DAYS);
 const fetcher = createFetcher({ userAgent: "RegulaOS/0.1 (public data portal)" });
 
+// The published file is a permanent archive: every norm ever collected stays, and the
+// collectors reach back to the oldest one so its status is read again every day.
+const previousNorms = readPrevious(NORMS_OUTPUT, parsePreviousSnapshot);
 const norms = buildSnapshot({
   now,
   windowDays: WINDOW_DAYS,
-  previous: readPrevious(NORMS_OUTPUT, parsePreviousSnapshot),
+  previous: previousNorms,
   results: {
-    bcb: await attempt(() => collectBcb(fetcher, since)),
-    cvm: await attempt(() => collectCvm(fetcher, since)),
+    bcb: await attempt(() => collectBcb(fetcher, archiveSince(previousNorms, "bcb", since))),
+    cvm: await attempt(() => collectCvm(fetcher, archiveSince(previousNorms, "cvm", since))),
   },
 });
 write(NORMS_OUTPUT, norms);
 
-console.log(`Normas desde ${norms.since}: ${norms.norms.length}`);
+console.log(`Normas no arquivo: ${norms.norms.length}; desde ${norms.since}: ${norms.sources.reduce((t, s) => t + s.count, 0)}`);
 for (const source of norms.sources) {
   const state = source.ok ? "ok" : `FALHOU (${source.error}); dados de ${source.lastSuccessAt ?? "nenhuma coleta"}`;
   console.log(`- ${source.id}: ${source.count} normas, ${state}`);

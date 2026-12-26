@@ -35,6 +35,46 @@ export function normTitle(norm: Pick<Norm, "type" | "number">): string {
   return `${norm.type} ${formatCount(norm.number)}`;
 }
 
+const MONTHS = [
+  "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+  "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+];
+
+/** YYYY-MM-DD to "23 de dezembro de 2026"; the 1st is written "1º". */
+export function formatLongDate(day: string): string {
+  const [year, month, date] = day.split("-").map(Number);
+  return `${date === 1 ? "1º" : date} de ${MONTHS[(month ?? 1) - 1]} de ${year}`;
+}
+
+/** YYYY-MM to "dezembro de 2026". */
+export function formatMonth(month: string): string {
+  const [year, m] = month.split("-").map(Number);
+  return `${MONTHS[(m ?? 1) - 1]} de ${year}`;
+}
+
+/** "Resolução BCB nº 640", as the bodies write it. */
+export function officialTitle(norm: Pick<Norm, "type" | "number">): string {
+  return `${norm.type} nº ${formatCount(norm.number)}`;
+}
+
+/** Path of the norm's page on this site. */
+export function normPath(norm: Pick<Norm, "id">): string {
+  return `/normas/${norm.id}/`;
+}
+
+/** Title tag of a norm's page: "Resolução BCB nº 640, de 23 de dezembro de 2026 — RegulaOS". */
+export function normPageTitle(norm: Pick<Norm, "type" | "number" | "date">): string {
+  return `${officialTitle(norm)}, de ${formatLongDate(norm.date)} — RegulaOS`;
+}
+
+/** Meta description of a norm's page: the start of the official ementa. */
+export function normDescription(norm: Pick<Norm, "type" | "number" | "date" | "summary">): string {
+  if (norm.summary === "") {
+    return `${officialTitle(norm)}, de ${formatLongDate(norm.date)}: ementa não informada pela fonte. Link para o texto oficial e data da coleta.`;
+  }
+  return excerpt(norm.summary, 155).text;
+}
+
 export type Tone = "neutral" | "danger" | "inactive" | "info";
 
 /** Only the source can say a norm is in force; none of these labels claims it. */

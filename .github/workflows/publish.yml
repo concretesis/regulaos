@@ -42,16 +42,23 @@ jobs:
         run: npm run check
 
       # The published site holds the last good collection; a source that fails today keeps it.
+      # normas.json is a permanent archive. Only a real 404 (the site has a 404 page) means
+      # "nothing published yet"; any other failure stops the run, so a network problem can
+      # never publish an empty archive over the old one.
       - name: Download last published data
         run: |
           mkdir -p data
           for file in normas.json instituicoes.json; do
-            if curl -fsS --max-time 60 "$SITE_URL/data/$file" -o "data/$file" \
-              && node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "data/$file" 2>/dev/null; then
+            code=$(curl -sS --retry 3 --retry-delay 5 --max-time 60 -o "data/$file" -w '%{http_code}' "$SITE_URL/data/$file") || true
+            if [ "$code" = "200" ] && node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "data/$file" 2>/dev/null; then
               echo "data/$file: versão publicada baixada"
+            elif [ "$code" = "404" ]; then
+              rm -f "data/$file"
+              echo "::notice::data/$file: ainda não publicado; a coleta começa do zero"
             else
               rm -f "data/$file"
-              echo "::notice::data/$file: sem versão publicada; a coleta começa do zero"
+              echo "::error::data/$file: não foi possível baixar a versão publicada (HTTP $code ou JSON inválido). A rotina parou para não apagar o arquivo de normas."
+              exit 1
             fi
           done
 

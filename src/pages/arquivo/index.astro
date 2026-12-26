@@ -1,0 +1,35 @@
+---
+import ListingPage from "../../components/ListingPage.astro";
+import { loadSiteData } from "../../site/data.ts";
+import { formatCount, formatDate, formatMonth } from "../../site/format.ts";
+import { monthListings, statusesFor } from "../../site/listings.ts";
+
+const { norms } = loadSiteData();
+const months = monthListings(norms.norms);
+const first = norms.norms.map((n) => n.date).sort().at(0);
+---
+
+<ListingPage
+  title="Arquivo de normas do BCB, do CMN e da CVM por mês | RegulaOS"
+  description="Todas as normas do BCB, do CMN e da CVM já coletadas pelo RegulaOS, por mês, com ementa oficial e link para o texto oficial."
+  path="/arquivo/"
+  heading="Arquivo por mês"
+  crumbs={[{ name: "Início", path: "/" }, { name: "Arquivo", path: "/arquivo/" }]}
+  sources={statusesFor(norms, ["BCB", "CMN", "CVM"])}
+>
+  <p>
+    O arquivo tem as <span class="mono">{formatCount(norms.norms.length)}</span> normas já coletadas
+    {first && (<>, desde <span class="mono">{formatDate(first)}</span></>)}. Nenhuma sai do arquivo, e a situação de cada
+    uma é conferida na fonte a cada coleta.
+  </p>
+  <ul class="index-list" slot="after">
+    {
+      months.map(({ month, norms: list }) => (
+        <li>
+          <a href={`/arquivo/${month}/`}>{formatMonth(month)}</a>
+          <span class="mono">{formatCount(list.length)} normas</span>
+        </li>
+      ))
+    }
+  </ul>
+</ListingPage>

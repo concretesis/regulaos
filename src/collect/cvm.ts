@@ -55,12 +55,13 @@ export function parseResolutionPage(html: string, number: number): Norm {
 /**
  * Collects CVM resolutions dated on or after `since`, walking numbers down from
  * the newest. Numbers are not strictly in date order, so it stops only after
- * several consecutive resolutions older than the window.
+ * several consecutive resolutions older than the window. `maxPages` is only a
+ * safety cap; the archive adds about a hundred resolutions a year.
  */
 export async function collectCvm(
   fetcher: Fetcher,
   since: string,
-  { stopAfterOlder = 3, maxPages = 80 }: { stopAfterOlder?: number; maxPages?: number } = {},
+  { stopAfterOlder = 3, maxPages = 600 }: { stopAfterOlder?: number; maxPages?: number } = {},
 ): Promise<Norm[]> {
   const latest = parseLatestNumber(await fetcher(LIST_URL));
   const norms: Norm[] = [];

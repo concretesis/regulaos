@@ -18,6 +18,8 @@ Decidido: resumo = ementa oficial, sem IA. Janela de 90 dias. Tipos: Resolução
 - Panorama das instituições em funcionamento, por tipo e por estado.
 - Convite para escrever a contato@concretesis.dev, com um assunto diferente por botão.
 
+Site com uma página por norma, páginas por órgão (`/bcb/`, `/cmn/`, `/cvm/`), por tema e arquivo por mês, além de `robots.txt`, `sitemap.xml` e `llms.txt` (decidido em 25/12/2026). O convite para receber normas por e-mail fica logo abaixo da tabela e é um link de e-mail: não há envio automático.
+
 Fora do escopo: login, cadastro, cobrança, planos e preços, chat com IA, watchlists, dossiês e white-label. Não crie tabelas, telas ou código "para o futuro".
 
 ## Arquitetura
@@ -27,6 +29,7 @@ Fora do escopo: login, cadastro, cobrança, planos e preços, chat com IA, watch
 - A coleta grava arquivos JSON; o Astro gera as páginas a partir deles.
 - Agendamento diário no GitHub Actions; publicação no Cloudflare Pages.
 - Sem banco: o site publicado guarda os dados da última coleta boa. A coleta seguinte lê esses arquivos para manter os dados quando uma fonte falhar.
+- Arquivo permanente: `normas.json` guarda todas as normas já coletadas, e a página de uma norma nunca sai do ar. A home mostra só os últimos 90 dias. A coleta volta até a norma mais antiga do arquivo para reler a situação de todas, todo dia. Cada norma registra `updatedAt` (dia da última mudança de algum campo publicado, usado no `lastmod` do sitemap) e `checkedAt` (última leitura bem-sucedida na fonte, mostrada como "situação conferida em").
 - Repositório: GitHub `concretesis/regulaos`, como o POA Legal. Não coloque nome pessoal nem conta pessoal no repositório, no site ou nos commits públicos.
 - Endereço: `https://regulaos.concretesis.dev`.
 
@@ -49,11 +52,22 @@ Node 24 ou mais novo: o Node executa os arquivos `.ts` direto, sem etapa de buil
 - `src/collect/bcb.ts`: normas do BCB e do CMN pela API de busca (ementa, situação e link).
 - `src/collect/cvm.ts`: resoluções da CVM pela página de cada resolução, descendo a partir da mais recente.
 - `src/collect/institutions.ts`: instituições em funcionamento pela Olinda do BCB. Lê só CNPJ (para tirar repetidos), tipo e UF, e grava só as contagens. Se um dos quatro conjuntos falhar, a coleta inteira falha, para nunca publicar contagem parcial.
-- `src/collect/snapshot.ts`: junta as fontes, mantém a última coleta boa de uma fonte que falhou e registra a falha.
+- `src/collect/snapshot.ts`: junta as fontes no arquivo permanente, mantém a última coleta boa de uma fonte que falhou e registra a falha. Lê também o formato antigo (versão 1, só com a janela).
 - `src/collect/run.ts`: executa a coleta e grava `data/normas.json` e `data/instituicoes.json`, que são gerados e ficam fora do Git. Quando uma fonte falha, mantém os dados da última coleta boa e registra a falha.
 - `src/site/format.ts`: rótulos de situação, datas no fuso de Brasília, corte da ementa, avisos de falha e posições do mapa por estado.
 - `src/site/data.ts`: lê `data/*.json` com as validações da coleta e interrompe a geração do site se algo faltar.
-- `src/pages/index.astro` e `src/components/`: a página única (normas, instituições, contato).
+- `src/site/site.ts`: endereço público e URLs absolutas. `src/site/bodies.ts`: os três órgãos.
+- `src/site/themes.ts`: regras dos temas, só com palavras da ementa, e o mínimo de normas para um tema ganhar página.
+- `src/site/related.ts`: normas citadas na ementa (forma simples "Resolução BCB nº 15"), normas que citam esta e normas do mesmo órgão e tema.
+- `src/site/listings.ts` e `src/site/routes.ts`: páginas por órgão e por mês, e a lista de todas as páginas para o sitemap e o `llms.txt`.
+- `src/site/discovery.ts`: `robots.txt`, `sitemap.xml` e `llms.txt`. `src/site/structured.ts`: JSON-LD (WebSite, Organization, Dataset, Legislation e BreadcrumbList), sem declarar vigência.
+- `src/site/contact.ts`: e-mail de contato e links com assunto próprio.
+- `src/layouts/Base.astro`: cabeçalho, rodapé, canonical, Open Graph, Twitter Card e JSON-LD de todas as páginas.
+- `src/pages/index.astro` e `src/components/`: a home (normas dos últimos 90 dias, instituições, contato).
+- `src/pages/normas/[id].astro`, `src/pages/[body].astro`, `src/pages/temas/` e `src/pages/arquivo/`: páginas por norma, por órgão, por tema e por mês.
+- `src/pages/404.astro`: página 404 de verdade. Sem ela, o Cloudflare Pages devolve a home com código 200 para qualquer endereço.
+- `src/pages/robots.txt.ts`, `sitemap.xml.ts` e `llms.txt.ts`: os arquivos de descoberta, gerados no build.
+- `public/og.png`: imagem de compartilhamento (1200×630), gerada uma vez com o Chrome sem janela a partir das fontes do tema.
 - `src/pages/data/*.json.ts`: publica `normas.json` e `instituicoes.json` em `/data/`, para a coleta do dia seguinte partir da última coleta boa.
 - `.github/workflows/publish.yml`: rotina diária de coleta e publicação.
 - `src/styles/tokens.css`: único arquivo com as cores e as fontes do tema Dark / Signal.
@@ -63,7 +77,7 @@ Node 24 ou mais novo: o Node executa os arquivos `.ts` direto, sem etapa de buil
 
 - O GitHub Actions roda todo dia às 7h de Brasília (10h UTC). Também pode ser disparado à mão na aba Actions.
 - Passos: `npm run check`, download de `/data/*.json` do site publicado, `npm run collect`, `npm run build` e publicação no Cloudflare Pages com `wrangler pages deploy`.
-- Se o site publicado não tiver os arquivos, ou se eles não forem JSON válido, a coleta começa do zero.
+- Só um 404 de verdade faz a coleta começar do zero. Qualquer outra falha no download (site fora do ar, erro do servidor, resposta que não é JSON) faz a rotina parar sem publicar, para nunca apagar o arquivo de normas.
 - O GitHub pausa rotinas agendadas de repositório público após 60 dias sem atividade. Para evitar isso, a tarefa `keepalive` da mesma rotina envia um commit vazio, em nome de `github-actions[bot]`, quando o último commit tem 50 dias ou mais. Só essa tarefa tem permissão de escrita; a de coleta e publicação continua só com leitura.
 - As ações ficam presas a commits exatos, com a versão num comentário. Para atualizar, troque o hash e o comentário juntos.
 - Configuração no GitHub (Settings > Secrets and variables > Actions), criada à mão por quem administra o repositório:
@@ -98,4 +112,6 @@ Decisões em aberto:
 
 - Meta de interesse e lista de quem vai receber o link.
 
-Etapas: 1 base · 2 teste das fontes · 3 coleta de normas · 4 coleta de instituições · 5 site local · 6 publicação automática.
+Etapas: 1 base · 2 teste das fontes · 3 coleta de normas · 4 coleta de instituições · 5 site local · 6 publicação automática · 7 páginas por norma e SEO.
+
+Depois da publicação da etapa 7: registrar o sitemap no Search Console e no Bing (feito à mão por quem administra o site) e conferir se o bloqueio de robôs de IA do Cloudflare está desligado.

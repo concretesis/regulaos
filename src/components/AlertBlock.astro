@@ -1,0 +1,47 @@
+---
+import { CONTACT_EMAIL, mailto } from "../site/contact.ts";
+
+const href = mailto(
+  "RegulaOS: normas por e-mail",
+  "Quero receber as normas novas por e-mail.\nÓrgãos ou temas que me interessam: ",
+);
+---
+
+<aside class="alert" aria-labelledby="alerta-title">
+  <h3 id="alerta-title">Receber as normas novas por e-mail</h3>
+  <p>
+    A coleta roda uma vez por dia, por volta das 7h de Brasília. O envio por e-mail ainda não existe: se ele serviria para
+    você, escreva para <span class="mono">{CONTACT_EMAIL}</span> e diga quais órgãos ou temas quer acompanhar.
+  </p>
+  <a class="alert-action" href={href}>Quero receber as normas novas por e-mail</a>
+</aside>
+
+<style>
+  .alert {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+    margin-top: 2.5rem;
+    padding: 1.5rem;
+    border: 1px solid var(--color-border);
+    border-left: 4px solid var(--color-accent);
+  }
+
+  h3 {
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  p {
+    max-width: var(--measure);
+    color: var(--color-text-secondary);
+  }
+
+  .alert-action {
+    padding: 0.625rem 1rem;
+    background: var(--color-accent);
+    color: var(--color-accent-foreground);
+    font-weight: 600;
+    text-decoration: none;
+  }
+</style>
