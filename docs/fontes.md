@@ -15,8 +15,11 @@ Teste feito em 24/12/2026, a partir de um computador no Brasil. Os números abai
 | BCB Olinda, `Instituicoes_em_funcionamento` | Panorama de instituições | Funciona (em dezembro dava erro 500) |
 | BCB Olinda, IF.Data cadastro | Reserva para o panorama | Funciona |
 | BCB, `ParticipantesSTR.csv` | Não usar no panorama | Funciona |
+| BCB, campos de ligação e vigência (`exibenormativo`) | Ideia: "altera a norma X" e "vigora a partir de" | Funciona, com atraso no preenchimento (25/12) |
+| BCB, `audpub` consultas ativas (HTML) | Ideia: consultas públicas abertas | Funciona com cookie de sessão (25/12) |
+| CVM, lista de audiências e consultas (HTML) | Ideia: consultas públicas abertas | Funciona (25/12) |
 
-Acesso de fora do Brasil: testado em 26/12/2026 na primeira execução da rotina no GitHub Actions (servidor `ubuntu-latest`). A busca de normas do BCB (92 normas), as páginas de resolução da CVM (8) e os quatro conjuntos da Olinda (1.715 instituições) responderam sem bloqueio.
+Acesso de fora do Brasil: testado em 25/12/2026, às 21h35 de Brasília, na primeira execução da rotina no GitHub Actions (servidor `ubuntu-latest`). A busca de normas do BCB (92 normas), as páginas de resolução da CVM (8) e os quatro conjuntos da Olinda (1.715 instituições) responderam sem bloqueio.
 
 Não testado: Gemini (depende da decisão sobre o resumo) e o Quadro 04 do BCB (a primeira versão não mostra datas de autorização).
 
@@ -164,6 +167,84 @@ GET https://olinda.bcb.gov.br/olinda/servico/IFDATA/versao/v1/odata/IfDataCadast
 - Endereço: `https://www.bcb.gov.br/content/estabilidadefinanceira/str1/ParticipantesSTR.csv`, em UTF-8 com BOM.
 - Tem 473 participantes, ou seja, só quem participa do sistema de pagamentos, não todas as instituições.
 - "Início da Operação" é a data de entrada no STR, não a data de autorização.
+
+## Vigência e alterações
+
+Conferido em 25/12/2026 com as 74 normas do BCB e do CMN da coleta de 24/12 e com as Resoluções CVM 246, 250, 253 e 254. Ainda não há código que use estes campos.
+
+### BCB e CMN
+
+A resposta de `exibenormativo` (ver "Texto completo e situação") traz quatro campos úteis:
+
+- `NormasVinculadas`: lista de normas ligadas, no formato `TIPO;@número;@ano;#`. Exemplo: `RESOLUÇÃO BCB;@92;@2021;#RESOLUÇÃO BCB;@15;@2020;#`. Veio preenchido em 63 das 74 normas. O campo não diz se a ligação é "altera", "revoga" ou "é alterada por".
+- `Atualizacoes`: aparece na norma **alterada** e diz quem a alterou, o tipo de mudança e a partir de quando. Exemplo na Resolução BCB 15: "Resolução BCB nº 640/2026 - Alteração a partir da data da publicação." e "Resolução BCB nº 618/2026 - Alteração a partir de 1º/1/2027." Na Resolução BCB 588: "Resolução BCB nº 591/2026 - Revogação total." É texto livre, separado por `;#`. Nenhuma das 74 normas recentes tinha esse campo, o que faz sentido, porque elas ainda não foram alteradas.
+- `Referencias`: texto livre com a base legal e, às vezes, o que a norma altera ("Altera, a partir de 1º/10/2026, Circular BCB nº 3.978/2020 - Dá nova redação: ..."). Só 2 das 74 tinham esse campo.
+- `DOU`: "Publicada no DOU de 24/12/2026, Seção 1, p. 48." Veio em 58 das 74.
+
+**Os campos são preenchidos com atraso.** As normas sem `NormasVinculadas` ou sem `DOU` são, em sua maioria, as das últimas duas semanas. A Instrução Normativa BCB 799, de 23/12, veio com os quatro campos vazios. Quem usar esses campos precisa relê-los nos dias seguintes.
+
+**Vigência:** o campo não existe; ela está só no texto, no artigo "Esta Resolução entra em vigor...". Nas 74 normas:
+
+| Forma | Quantidade |
+| --- | --- |
+| Na data da publicação | 33 |
+| Data fixa ("em 1º de março de 2027") | 30 |
+| Várias datas, por artigo ("I - 1º de janeiro de 2027, em relação ao art. ...") | 10 |
+| Sem a frase | 1 (IN BCB 793) |
+
+- "Na data da publicação" depende da data do DOU, que pode chegar atrasada (ver acima).
+- Uma norma que altera outra pode citar a cláusula de vigência da norma alterada. Na IN BCB 799, a frase aparece duas vezes, e só a última é dela. Pegar sempre a última cláusula, depois de descartar os trechos riscados.
+- Ementas que começam com "Altera" ou "Revoga": 55 das 74. Delas, 48 tinham `NormasVinculadas`.
+- **Dados pessoais:** o `Texto` termina com o nome e o cargo de quem assina. Se o texto completo for usado, não publicar esse trecho.
+
+### CVM
+
+- **Não há campo estruturado.** A ligação está só na ementa ("Altera a Resolução CVM nº 19, de 25 de fevereiro de 2021") e no texto dos artigos.
+- A página da norma alterada traz uma linha "ALTERADA pela Resolução 179/23 e 250/26". Na Resolução 19, a 254 (de 23/12) ainda não aparecia nessa linha: também há atraso.
+- **Vigência:** está no último artigo do `.docx`. Formas encontradas: "na data de sua publicação" (246 e 253), data fixa ("em 1º de dezembro de 2026", 250) e prazo relativo ("no primeiro dia do primeiro mês subsequente ao de sua publicação", 254). Os dois casos que dependem da publicação usam a data do DOU que está na página da resolução.
+- A regra dos trechos riscados (`<w:strike/>`) vale aqui também.
+
+### Conclusão
+
+- Mostrar "altera a norma X" é viável no BCB com `NormasVinculadas` mais a ementa. Na CVM, só lendo a ementa.
+- Mostrar "vigora a partir de" exige ler o texto e tratar quatro formas diferentes, mais a data do DOU. Quando a forma não for reconhecida, mostrar "vigência: consulte o texto oficial", como já se faz com a situação.
+
+## Consultas públicas
+
+Conferido em 25/12/2026. Ainda não há código de coleta.
+
+### BCB
+
+```
+GET https://www3.bcb.gov.br/audpub/AudienciasAtivas
+```
+
+- A página antiga `www.bcb.gov.br/estabilidadefinanceira/consultaspublicas` dá 404. A API `api/servico/sitebcb/hub?tipo='consultaspublicas'` devolve uma lista vazia.
+- O sistema `audpub` é HTML gerado no servidor, sem API. A primeira chamada redireciona para `AudienciasAtivas?0` e grava um cookie de sessão: o curl só funciona com `-c`/`-b` (pote de cookies). Sem ele, a resposta é um 302 sem fim.
+- Para cada consulta aberta, a lista traz número ("131/2026"), "Data final da consulta" (DD/MM/AAAA) e descrição. Em 25/12/2026 havia 3 abertas: 131/2026 (até 24/01/2027), 132/2026 e 133/2026 (até 24/02/2027).
+- Os links "Detalhar consulta" são de sessão (`?0-1.ILinkListener-...`). A página de detalhe tem endereço fixo (`DetalharAudienciaPage?audienciaId=921`), mas o `audienciaId` não é o número da consulta e não aparece na lista.
+- **A página de detalhe lista as sugestões recebidas com o nome completo de quem as enviou.** Nunca coletar nem publicar essa página. A lista de consultas abertas não tem nomes.
+- Consultas encerradas: `https://www3.bcb.gov.br/audpub/AudienciasEncerradas`.
+- Link para o público: a lista de consultas abertas, porque o detalhe não tem endereço estável a partir da lista.
+
+### CVM
+
+```
+GET https://conteudo.cvm.gov.br/system/modules/br.com.squadra.principal/elements/resultadoAudienciaPublica.jsp?itensPagina=400
+```
+
+- É o fragmento HTML que alimenta `https://conteudo.cvm.gov.br/audiencias_publicas/index.html`. Funciona com curl, sem cookie. Com `itensPagina=400`, veio tudo: 346 consultas.
+- Colunas: edital ("Consulta Pública SDM 07/2025", com link para a página do edital), tema, prazo para manifestação e fase.
+- O prazo tem o mesmo problema de formato das resoluções: para o curl vem "Mon Dec 07 13:32:00 BRST 2026".
+- Fases encontradas: "Norma publicada" (322), "Em análise" (13) e "Encerrada sem edição de norma" (10). **Não há fase "aberta"**: a consulta está aberta enquanto o prazo não passou. Em 25/12/2026, nenhuma estava aberta; o último prazo era 07/12/2026.
+- Há duas áreas: SDM (normas de mercado) e SNC (normas contábeis, que aprovam pronunciamentos do CPC).
+- **A página do edital lista as manifestações recebidas, e algumas levam o nome de pessoas físicas.** Usar só a lista; da página do edital, no máximo o link.
+
+### Conclusão
+
+- As duas fontes dão número, prazo, tema e link, que é o necessário para "consultas abertas, com prazo".
+- O BCB precisa do pote de cookies e pode mudar sem aviso, porque é um sistema web antigo. A CVM é mais simples.
+- O volume é pequeno: 3 consultas abertas no BCB e nenhuma na CVM em 25/12/2026. A seção ficaria vazia em muitos dias, e então precisa dizer isso claramente.
 
 ## Cuidados para a coleta
 
