@@ -16,7 +16,9 @@ Teste feito em 24/12/2026, a partir de um computador no Brasil. Os números abai
 | BCB Olinda, IF.Data cadastro | Reserva para o panorama | Funciona |
 | BCB, `ParticipantesSTR.csv` | Não usar no panorama | Funciona |
 
-Não testado: acesso de fora do Brasil (fica para a etapa 6, no GitHub Actions), Gemini (depende da decisão sobre o resumo) e o Quadro 04 do BCB (a primeira versão não mostra datas de autorização).
+Acesso de fora do Brasil: testado em 26/12/2026 na primeira execução da rotina no GitHub Actions (servidor `ubuntu-latest`). A busca de normas do BCB (92 normas), as páginas de resolução da CVM (8) e os quatro conjuntos da Olinda (1.715 instituições) responderam sem bloqueio.
+
+Não testado: Gemini (depende da decisão sobre o resumo) e o Quadro 04 do BCB (a primeira versão não mostra datas de autorização).
 
 ## BCB e CMN: normas
 
