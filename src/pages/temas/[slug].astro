@@ -4,6 +4,7 @@ import ListingPage from "../../components/ListingPage.astro";
 import { loadSiteData } from "../../site/data.ts";
 import { formatCount } from "../../site/format.ts";
 import { statusesFor } from "../../site/listings.ts";
+import { glossaryPath, termForTheme } from "../../site/glossary.ts";
 import { themeInText, themesWithNorms, type Theme } from "../../site/themes.ts";
 
 export function getStaticPaths() {
@@ -20,6 +21,7 @@ interface Props {
 
 const { theme, norms: list } = Astro.props;
 const { norms } = loadSiteData();
+const term = termForTheme(theme.slug);
 const title = `${theme.name}: normas do BCB, do CMN e da CVM | RegulaOS`;
 const description = `${formatCount(list.length)} normas do BCB, do CMN e da CVM sobre ${themeInText(theme)}, com ementa oficial, situação informada pela fonte e link para o texto oficial.`;
 ---
@@ -41,5 +43,6 @@ const description = `${formatCount(list.length)} normas do BCB, do CMN e da CVM 
   <p>
     <span class="mono">{formatCount(list.length)}</span> normas no arquivo do RegulaOS. Uma norma entra neste tema quando{" "}
     {theme.rule}. A regra é automática e só olha as palavras da ementa: confira o texto oficial.
+    {term && (<> O que quer dizer {themeInText(theme)}: veja no <a href={glossaryPath(term)}>glossário</a>.</>)}
   </p>
 </ListingPage>

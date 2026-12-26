@@ -62,6 +62,7 @@ Node 24 ou mais novo: o Node executa os arquivos `.ts` direto, sem etapa de buil
 - `src/site/listings.ts` e `src/site/routes.ts`: páginas por órgão e por mês, e a lista de todas as páginas para o sitemap e o `llms.txt`.
 - `src/site/discovery.ts`: `robots.txt`, `sitemap.xml` e `llms.txt`. `src/site/structured.ts`: JSON-LD (WebSite, Organization, Dataset, Legislation e BreadcrumbList), sem declarar vigência.
 - `src/site/contact.ts`: e-mail de contato e links com assunto próprio.
+- `src/site/glossary.ts` e `src/pages/glossario.astro`: glossário para leigos. Só termos que aparecem no site, cada um com a fonte oficial da definição; as etiquetas de situação e os temas precisam ter verbete (os testes conferem).
 - `src/layouts/Base.astro`: cabeçalho, rodapé, canonical, Open Graph, Twitter Card e JSON-LD de todas as páginas.
 - `src/pages/index.astro` e `src/components/`: a home (normas dos últimos 90 dias, instituições, contato).
 - `src/pages/normas/[id].astro`, `src/pages/[body].astro`, `src/pages/temas/` e `src/pages/arquivo/`: páginas por norma, por órgão, por tema e por mês.

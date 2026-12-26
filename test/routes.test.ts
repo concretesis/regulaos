@@ -87,6 +87,7 @@ describe("sitePages", () => {
   it("keeps norm and month pages out of the llms.txt list", () => {
     const main = pages.filter((p) => p.main).map((p) => p.path);
     expect(main).toContain("/temas/pix/");
+    expect(main).toContain("/glossario/");
     expect(main.some((p) => p.startsWith("/normas/") || /^\/arquivo\/\d/.test(p))).toBe(false);
   });
 });

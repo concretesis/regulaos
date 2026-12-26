@@ -2,6 +2,7 @@ import { toSaoPauloDate } from "../collect/dates.ts";
 import type { SiteData } from "./data.ts";
 import type { MainPage, SitemapEntry } from "./discovery.ts";
 import { formatCount, formatMonth, normDescription, normPath, officialTitle } from "./format.ts";
+import { GLOSSARY_UPDATED } from "./glossary.ts";
 import { bodyListings, lastChange, monthListings } from "./listings.ts";
 import { themeInText, themesWithNorms } from "./themes.ts";
 
@@ -45,6 +46,13 @@ export function sitePages({ norms }: SiteData): SitePage[] {
       lastmod: lastChange(list, collected),
       main: true,
     })),
+    {
+      path: "/glossario/",
+      title: "Glossário",
+      description: "O que querem dizer os termos do site, como ementa, resolução e revogada, com a fonte oficial de cada definição.",
+      lastmod: GLOSSARY_UPDATED,
+      main: true,
+    },
     {
       path: "/arquivo/",
       title: "Arquivo por mês",

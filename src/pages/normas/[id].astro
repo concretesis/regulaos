@@ -15,6 +15,7 @@ import {
   officialTitle,
   statusLabel,
 } from "../../site/format.ts";
+import { glossaryPath, statusTerm, termBySlug } from "../../site/glossary.ts";
 import { relatedNorms } from "../../site/related.ts";
 import { breadcrumbLd, normLd } from "../../site/structured.ts";
 import { themesOf, themesWithNorms } from "../../site/themes.ts";
@@ -75,6 +76,7 @@ const crumbs = [
         <dt>Situação</dt>
         <dd>
           <span class={`badge badge-${status.tone}`}>{status.label}</span>
+          <a class="define" href={glossaryPath(statusTerm(norm.status))}>o que significa</a>
           <span class="checked">
             conferida na fonte em <time class="mono" datetime={norm.checkedAt}>{formatCollectedAt(norm.checkedAt)}</time>{" "}
             (Brasília)
@@ -97,6 +99,7 @@ const crumbs = [
 
     <section aria-labelledby="ementa">
       <h2 id="ementa">Ementa oficial</h2>
+      <p class="define-line"><a class="define" href={glossaryPath(termBySlug("ementa"))}>O que é a ementa</a></p>
       <p class="summary">{norm.summary === "" ? "Ementa não informada pela fonte." : norm.summary}</p>
     </section>
 
@@ -180,6 +183,20 @@ const crumbs = [
 
   dd {
     margin-top: 0.25rem;
+  }
+
+  .define {
+    margin-left: 0.5rem;
+    color: var(--color-text-secondary);
+    font-size: 0.8125rem;
+  }
+
+  .define-line {
+    margin-block: 0.25rem 0.75rem;
+  }
+
+  .define-line .define {
+    margin-left: 0;
   }
 
   .checked {

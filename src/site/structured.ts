@@ -1,5 +1,6 @@
 import type { ArchivedNorm, NormsSnapshot } from "../collect/snapshot.ts";
 import { bodyOf } from "./bodies.ts";
+import type { TermGroup } from "./glossary.ts";
 import { normPath, officialTitle } from "./format.ts";
 import { absoluteUrl, SITE_NAME, SITE_URL } from "./site.ts";
 
@@ -82,5 +83,27 @@ export function breadcrumbLd(items: { name: string; path: string }[]) {
       name: item.name,
       item: absoluteUrl(item.path),
     })),
+  };
+}
+
+export function glossaryLd(groups: readonly TermGroup[]) {
+  const url = absoluteUrl("/glossario/");
+  return {
+    "@context": "https://schema.org",
+    "@type": "DefinedTermSet",
+    "@id": url,
+    name: `Glossário do ${SITE_NAME}`,
+    url,
+    hasDefinedTerm: groups.flatMap((g) =>
+      g.terms.map((t) => ({
+        "@type": "DefinedTerm",
+        "@id": `${url}#${t.slug}`,
+        name: t.term,
+        description: t.definition,
+        url: `${url}#${t.slug}`,
+        inDefinedTermSet: url,
+        subjectOf: t.source.url,
+      })),
+    ),
   };
 }

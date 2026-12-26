@@ -1,0 +1,142 @@
+---
+import Base from "../layouts/Base.astro";
+import { formatDate } from "../site/format.ts";
+import { GLOSSARY, GLOSSARY_UPDATED } from "../site/glossary.ts";
+import { breadcrumbLd, glossaryLd } from "../site/structured.ts";
+
+const crumbs = [
+  { name: "Início", path: "/" },
+  { name: "Glossário", path: "/glossario/" },
+];
+---
+
+<Base
+  title="Glossário: termos das normas do BCB, do CMN e da CVM | RegulaOS"
+  description="O que querem dizer ementa, resolução, instrução normativa, revogada e os outros termos do RegulaOS, com a fonte oficial de cada definição."
+  path="/glossario/"
+  jsonLd={[glossaryLd(GLOSSARY), breadcrumbLd(crumbs)]}
+>
+  <div class="wrap glossary">
+    <nav class="crumbs" aria-label="Caminho">
+      <ol>
+        <li><a href="/">Início</a></li>
+        <li aria-current="page">Glossário</li>
+      </ol>
+    </nav>
+
+    <h1>Glossário</h1>
+    <div class="lead">
+      <p>
+        Os termos que aparecem no RegulaOS, em linguagem simples. Cada definição traz a fonte oficial de onde saiu. Elas
+        ajudam a ler o site, não substituem a norma nem são parecer jurídico ou contábil.
+      </p>
+      <p class="checked">
+        Definições conferidas nas fontes em <time class="mono" datetime={GLOSSARY_UPDATED}>{formatDate(GLOSSARY_UPDATED)}</time>.
+      </p>
+    </div>
+
+    <nav class="toc" aria-label="Grupos do glossário">
+      <ul>
+        {GLOSSARY.map((g, i) => <li><a href={`#grupo-${i + 1}`}>{g.heading}</a></li>)}
+      </ul>
+    </nav>
+
+    {
+      GLOSSARY.map((group, i) => (
+        <section aria-labelledby={`grupo-${i + 1}`}>
+          <h2 id={`grupo-${i + 1}`}>{group.heading}</h2>
+          <dl>
+            {group.terms.map((t) => (
+              <div class="entry" id={t.slug}>
+                <dt>
+                  <dfn>{t.term}</dfn>
+                </dt>
+                <dd>
+                  <p>{t.definition}</p>
+                  <p class="source">
+                    Fonte:{" "}
+                    <a href={t.source.url} rel="external noopener">
+                      {t.source.label}
+                    </a>
+                  </p>
+                  {t.theme && (
+                    <p class="related">
+                      <a href={`/temas/${t.theme}/`}>Normas deste tema</a>
+                    </p>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))
+    }
+  </div>
+</Base>
+
+<style>
+  .glossary {
+    padding-block: clamp(2rem, 6vw, 4rem) clamp(3rem, 8vw, 5rem);
+  }
+  .glossary > :global(* + *) {
+    margin-top: 2rem;
+  }
+  .lead p {
+    max-width: 68ch;
+    color: var(--color-text-secondary);
+  }
+  .lead p + p {
+    margin-top: 0.5rem;
+  }
+  .checked {
+    font-size: 0.875rem;
+  }
+  .toc ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    padding: 0;
+    list-style: none;
+  }
+  h2 {
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+  dl {
+    margin: 0;
+  }
+  .entry {
+    display: grid;
+    grid-template-columns: minmax(10rem, 16rem) 1fr;
+    gap: 0.5rem 2rem;
+    padding-block: 1.25rem;
+    padding-left: 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+    border-left: 3px solid transparent;
+    scroll-margin-top: 1rem;
+  }
+  .entry:target {
+    border-left-color: var(--color-accent);
+  }
+  dt {
+    font-weight: 600;
+  }
+  dfn {
+    font-style: normal;
+  }
+  dd {
+    margin: 0;
+    max-width: 68ch;
+  }
+  .source,
+  .related {
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--color-text-secondary);
+  }
+  @media (max-width: 640px) {
+    .entry {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
