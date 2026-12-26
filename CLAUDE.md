@@ -62,16 +62,19 @@ Node 24 ou mais novo: o Node executa os arquivos `.ts` direto, sem etapa de buil
 - `src/site/listings.ts` e `src/site/routes.ts`: páginas por órgão e por mês, e a lista de todas as páginas para o sitemap e o `llms.txt`.
 - `src/site/discovery.ts`: `robots.txt`, `sitemap.xml` e `llms.txt`. `src/site/structured.ts`: JSON-LD (WebSite, Organization, Dataset, Legislation e BreadcrumbList), sem declarar vigência.
 - `src/site/contact.ts`: e-mail de contato e links com assunto próprio.
+- `src/site/segments.ts`: segmentos citados na ementa (instituição de pagamento, consórcio etc.), com regra visível e mínimo de normas para virar filtro. Diz "a ementa cita", nunca "se aplica a você".
+- `src/site/dashboard.ts`: números da home (normas por semana com o pico, barras por tema, destaque da semana). Critérios em `docs/visual.md`.
+- `src/site/timeline.ts`: linha do tempo da norma, só com dados coletados (data, normas que a alteram ou citam pela ementa, conferência da situação).
 - `src/site/glossary.ts` e `src/pages/glossario.astro`: glossário para leigos. Só termos que aparecem no site, cada um com a fonte oficial da definição; as etiquetas de situação e os temas precisam ter verbete (os testes conferem).
 - `src/layouts/Base.astro`: cabeçalho, rodapé, canonical, Open Graph, Twitter Card e JSON-LD de todas as páginas.
-- `src/pages/index.astro` e `src/components/`: a home (normas dos últimos 90 dias, instituições, contato).
+- `src/pages/index.astro` e `src/components/`: a home em painéis (números da coleta, alerta, gráficos em SVG gerados no build, destaque, normas em cartões com filtro por segmento, instituições, contato). A tabela completa fica em `/arquivo/` (`NormTable.astro`).
 - `src/pages/normas/[id].astro`, `src/pages/[body].astro`, `src/pages/temas/` e `src/pages/arquivo/`: páginas por norma, por órgão, por tema e por mês.
 - `src/pages/404.astro`: página 404 de verdade. Sem ela, o Cloudflare Pages devolve a home com código 200 para qualquer endereço.
 - `src/pages/robots.txt.ts`, `sitemap.xml.ts` e `llms.txt.ts`: os arquivos de descoberta, gerados no build.
-- `public/og.png`: imagem de compartilhamento (1200×630), gerada uma vez com o Chrome sem janela a partir das fontes do tema.
+- `public/og.png`: imagem de compartilhamento (1200×630), gerada com o Chrome sem janela a partir das fontes e da paleta do tema. Refaça quando a paleta mudar.
 - `src/pages/data/*.json.ts`: publica `normas.json` e `instituicoes.json` em `/data/`, para a coleta do dia seguinte partir da última coleta boa.
 - `.github/workflows/publish.yml`: rotina diária de coleta e publicação.
-- `src/styles/tokens.css`: único arquivo com as cores e as fontes do tema Dark / Signal.
+- `src/styles/tokens.css`: único arquivo com as cores e as fontes do tema. Regras de uso em `docs/visual.md`; `test/contrast.test.ts` confere o contraste AA.
 - `test/fixtures/`: respostas reais das fontes, gravadas em 24/12/2026. Os arquivos da Olinda são trechos, já sem campos de contato.
 
 ## Publicação
@@ -104,7 +107,7 @@ O que funciona em cada fonte, formatos e limites: `docs/fontes.md` (a criar na e
 
 ## Adaptações do design system
 
-- Nenhuma por enquanto. Tema Dark / Signal e layout de ferramenta: tabelas legíveis e navegação previsível, sem ruído sobre os dados.
+- **Paleta e layout (26/12/2026):** Dark / Signal com cartões de painel. Fundo azulado `#0b0f14`, sinal âmbar `#ffb020` no lugar do `#B7FF00`, uma cor por órgão (BCB, CMN, CVM) e verde e vermelho só para situação. Motivo: painel de dados com números grandes e três órgãos que precisam ser reconhecidos de relance; o verde-limão do estúdio competia com as cores de órgão e de situação. Escopo: só o RegulaOS. Valores em `src/styles/tokens.css`, regras em `docs/visual.md`, contraste AA conferido por `test/contrast.test.ts`.
 - Interface em português do Brasil.
 
 ## Pendências

@@ -1,26 +1,96 @@
 ---
+import AlertBlock from "../components/AlertBlock.astro";
+import BodySeal from "../components/BodySeal.astro";
 import ContactSection from "../components/ContactSection.astro";
+import FeaturedNorm from "../components/FeaturedNorm.astro";
 import InstitutionsSection from "../components/InstitutionsSection.astro";
 import NormsSection from "../components/NormsSection.astro";
+import SourceLine from "../components/SourceLine.astro";
+import ThemeBars from "../components/ThemeBars.astro";
+import WeeklyChart from "../components/WeeklyChart.astro";
 import Base from "../layouts/Base.astro";
+import { toSaoPauloDate } from "../collect/dates.ts";
+import { recentNorms } from "../collect/snapshot.ts";
+import { featuredNorm, headline, themeBars, weeklyCounts } from "../site/dashboard.ts";
 import { loadSiteData } from "../site/data.ts";
+import { formatCount, formatDate } from "../site/format.ts";
 import { datasetLd, organizationLd, websiteLd } from "../site/structured.ts";
 
 const { norms, institutions } = loadSiteData();
 const title = "RegulaOS: normas recentes do BCB, do CMN e da CVM";
 const description =
   "Normas recentes do BCB, do CMN e da CVM e a contagem das instituições em funcionamento, com a fonte e a data de cada coleta.";
+
+const recent = recentNorms(norms);
+const today = toSaoPauloDate(norms.generatedAt);
+const numbers = headline(recent);
+const byBody = (["BCB", "CMN", "CVM"] as const).map((source) => ({
+  source,
+  count: recent.filter((n) => n.source === source).length,
+}));
+const weeks = weeklyCounts(recent, norms.since, today);
+const themes = themeBars(norms.norms);
+const featured = featuredNorm(recent, today);
 ---
 
-<Base title={title} description={description} path="/" skipTarget="normas" jsonLd={[websiteLd(), organizationLd(), datasetLd(norms)]}>
-  <div class="wrap intro">
-    <h1>
-      Normas recentes do BCB, do CMN e da CVM e as instituições em funcionamento, com a fonte e a data de cada coleta.
-    </h1>
-    <p>
-      Cada norma leva ao texto oficial. Este portal não substitui a leitura da norma nem dá parecer jurídico ou
-      contábil.
-    </p>
+<Base {title} {description} path="/" skipTarget="normas" jsonLd={[websiteLd(), organizationLd(), datasetLd(norms)]}>
+  <div class="wrap dashboard">
+    <header class="intro">
+      <h1>Normas do BCB, do CMN e da CVM, com fonte e data da coleta</h1>
+      <p>
+        Cada norma leva ao texto oficial. O RegulaOS não substitui a leitura da norma nem dá parecer jurídico ou contábil.
+      </p>
+    </header>
+
+    <section class="numbers" aria-label="Números da última coleta">
+      <div class="stat stat-main">
+        <p class="figure mono-num">{formatCount(numbers.recent)}</p>
+        <p class="label">normas nos últimos {norms.windowDays} dias, desde <span class="mono">{formatDate(norms.since)}</span></p>
+        <ul class="split" aria-label="Por órgão">
+          {
+            byBody.map((b) => (
+              <li>
+                <BodySeal source={b.source} />
+                <span class="mono">{formatCount(b.count)}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      {
+        numbers.topSegment && (
+          <div class="stat">
+            <p class="figure mono-num">{formatCount(numbers.topSegment.count)}</p>
+            <p class="label">
+              citam {numbers.topSegment.name.toLowerCase()} na ementa, o segmento mais citado no período
+            </p>
+            <a class="stat-link" href={`/?segmento=${numbers.topSegment.slug}#normas`}>
+              Ver essas normas<span class="visually-hidden"> que citam {numbers.topSegment.name.toLowerCase()}</span>
+            </a>
+          </div>
+        )
+      }
+
+      <div class="stat stat-sources">
+        <p class="label">Última coleta</p>
+        {norms.sources.map((s) => <SourceLine name={s.name} status={s} />)}
+        <p class="note">Prazos de adaptação e datas de vigência ainda não são coletados, por isso não aparecem aqui.</p>
+      </div>
+    </section>
+
+    <AlertBlock />
+
+    <div class="charts">
+      <div class="panel panel-wide">
+        <WeeklyChart weeks={weeks} sources={norms.sources} windowDays={norms.windowDays} />
+      </div>
+      <div class="panel">
+        <ThemeBars bars={themes} sources={norms.sources} />
+      </div>
+    </div>
+
+    {featured && <FeaturedNorm norm={featured.norm} segments={featured.segments} />}
   </div>
 
   <NormsSection snapshot={norms} />
@@ -29,23 +99,112 @@ const description =
 </Base>
 
 <style>
+  .dashboard {
+    display: grid;
+    gap: 1rem;
+    padding-block: clamp(2.5rem, 7vw, 4.5rem) 1rem;
+  }
+
   .intro {
-    padding-block: clamp(3rem, 10vw, 7rem) clamp(2.5rem, 6vw, 4.5rem);
+    margin-bottom: 1.5rem;
   }
 
   h1 {
-    max-width: 24ch;
-    font-size: clamp(1.875rem, 1.1rem + 3.4vw, 3.5rem);
+    max-width: 22ch;
+    font-size: clamp(2rem, 1.2rem + 3.4vw, 3.5rem);
     font-weight: 600;
-    line-height: 1.08;
-    letter-spacing: -0.02em;
+    line-height: 1.04;
+    letter-spacing: -0.025em;
     text-wrap: balance;
   }
 
   .intro p {
     max-width: var(--measure);
-    margin-top: 1.5rem;
+    margin-top: 1.25rem;
     color: var(--color-text-secondary);
     font-size: 1.0625rem;
+  }
+
+  .numbers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 1rem;
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1.25rem 1.5rem 1.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-panel);
+    background: var(--color-surface);
+  }
+
+  .figure {
+    color: var(--color-accent);
+    font-size: clamp(3.5rem, 2.5rem + 4vw, 5.5rem);
+    font-weight: 600;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+  }
+
+  .mono-num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .label {
+    max-width: 28ch;
+    color: var(--color-text-secondary);
+    font-size: 0.9375rem;
+  }
+
+  .split {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin-top: auto;
+    padding: 0.75rem 0 0;
+    list-style: none;
+  }
+
+  .split li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9375rem;
+  }
+
+  .stat-link {
+    margin-top: auto;
+    padding-top: 0.75rem;
+    font-size: 0.9375rem;
+  }
+
+  .stat-sources {
+    gap: 0.75rem;
+  }
+
+  .stat-sources .label {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  .note {
+    margin-top: auto;
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+  }
+
+  .charts {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  @media (max-width: 60rem) {
+    .charts {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

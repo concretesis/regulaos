@@ -8,7 +8,7 @@ const href = mailto(
 ---
 
 <aside class="alert" aria-labelledby="alerta-title">
-  <h3 id="alerta-title">Receber as normas novas por e-mail</h3>
+  <h2 id="alerta-title">Receber as normas novas por e-mail</h2>
   <p>
     A coleta roda uma vez por dia, por volta das 7h de Brasília. O envio por e-mail ainda não existe: se ele serviria para
     você, escreva para <span class="mono">{CONTACT_EMAIL}</span> e diga quais órgãos ou temas quer acompanhar.
@@ -19,29 +19,47 @@ const href = mailto(
 <style>
   .alert {
     display: grid;
-    gap: 0.75rem;
-    justify-items: start;
-    margin-top: 2.5rem;
-    padding: 1.5rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem 2rem;
+    align-items: center;
+    padding: 1.25rem 1.5rem;
     border: 1px solid var(--color-border);
-    border-left: 4px solid var(--color-accent);
+    border-radius: var(--radius-panel);
+    background: var(--color-accent-soft);
   }
 
-  h3 {
+  h2 {
     font-size: 1.125rem;
     font-weight: 600;
   }
 
   p {
+    grid-column: 1;
     max-width: var(--measure);
     color: var(--color-text-secondary);
+    font-size: 0.9375rem;
   }
 
   .alert-action {
-    padding: 0.625rem 1rem;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    padding: 0.75rem 1.125rem;
+    border-radius: var(--radius);
     background: var(--color-accent);
     color: var(--color-accent-foreground);
     font-weight: 600;
     text-decoration: none;
+  }
+
+  @media (max-width: 48rem) {
+    .alert {
+      grid-template-columns: 1fr;
+      justify-items: start;
+    }
+
+    .alert-action {
+      grid-column: 1;
+      grid-row: auto;
+    }
   }
 </style>

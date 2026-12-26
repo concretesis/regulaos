@@ -1,0 +1,90 @@
+---
+import type { SourceStatus } from "../collect/snapshot.ts";
+import { formatCount } from "../site/format.ts";
+import type { Theme } from "../site/themes.ts";
+import SourceLine from "./SourceLine.astro";
+
+/** Themes with a page, counted over the whole archive: the same number each theme page shows. */
+interface Props {
+  bars: readonly { theme: Theme; count: number }[];
+  sources: readonly SourceStatus[];
+}
+
+const { bars, sources } = Astro.props;
+const max = Math.max(1, ...bars.map((b) => b.count));
+---
+
+<figure class="chart">
+  <figcaption>
+    <h3>Normas por tema</h3>
+    <p class="answer">Quantas normas do arquivo citam cada tema na ementa.</p>
+  </figcaption>
+
+  {
+    bars.length === 0 ? (
+      <p class="empty">Nenhum tema tem normas suficientes ainda.</p>
+    ) : (
+      <ol class="theme-bars">
+        {bars.map((b) => (
+          <li>
+            <a href={`/temas/${b.theme.slug}/`}>{b.theme.name}</a>
+            <span class="count mono">{formatCount(b.count)}</span>
+            <span class="track" aria-hidden="true">
+              <span class="fill" style={`width: ${((b.count / max) * 100).toFixed(1)}%`} />
+            </span>
+          </li>
+        ))}
+      </ol>
+    )
+  }
+
+  <div class="chart-source">
+    <p>Regra de cada tema na <a href="/temas/">página de temas</a>.</p>
+    {sources.map((s) => <SourceLine name={s.name} status={s} />)}
+  </div>
+</figure>
+
+<style>
+  .theme-bars {
+    display: grid;
+    gap: 0.875rem;
+    margin-top: 1.25rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.375rem 1rem;
+    font-size: 0.9375rem;
+  }
+
+  li a {
+    color: var(--color-text);
+  }
+
+  .count {
+    color: var(--color-text);
+    font-size: 0.875rem;
+  }
+
+  .track {
+    grid-column: 1 / -1;
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--color-surface-elevated);
+  }
+
+  .fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-text-secondary);
+  }
+
+  .empty {
+    margin-top: 1rem;
+    color: var(--color-text-muted);
+  }
+</style>

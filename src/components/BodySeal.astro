@@ -1,0 +1,16 @@
+---
+import type { NormSource } from "../collect/types.ts";
+import { bodyOf } from "../site/bodies.ts";
+
+/** The body's acronym on its own color. The acronym carries the meaning; the color only helps recognition. */
+interface Props {
+  source: NormSource;
+  /** Larger seal for page headers. */
+  size?: "sm" | "lg";
+}
+
+const { source, size = "sm" } = Astro.props;
+const body = bodyOf(source);
+---
+
+<abbr class:list={["seal", `seal-${body.slug}`, `seal-${size}`]} title={body.name}>{body.source}</abbr>

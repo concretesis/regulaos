@@ -1,5 +1,6 @@
 ---
 import type { ArchivedNorm } from "../../collect/snapshot.ts";
+import BodySeal from "../../components/BodySeal.astro";
 import NormList from "../../components/NormList.astro";
 import SourceLine from "../../components/SourceLine.astro";
 import Base from "../../layouts/Base.astro";
@@ -17,6 +18,8 @@ import {
 } from "../../site/format.ts";
 import { glossaryPath, statusTerm, termBySlug } from "../../site/glossary.ts";
 import { relatedNorms } from "../../site/related.ts";
+import { segmentsOf } from "../../site/segments.ts";
+import { normTimeline } from "../../site/timeline.ts";
 import { breadcrumbLd, normLd } from "../../site/structured.ts";
 import { themesOf, themesWithNorms } from "../../site/themes.ts";
 
@@ -38,6 +41,8 @@ const title = officialTitle(norm);
 const related = relatedNorms(norm, norms.norms);
 const themePages = new Set(themesWithNorms(norms.norms).map((t) => t.theme.slug));
 const themes = themesOf(norm).filter((t) => themePages.has(t.slug));
+const segments = segmentsOf(norm);
+const timeline = normTimeline(norm, norms.norms);
 const officialSite = norm.source === "CVM" ? "da CVM" : "do BCB";
 const crumbs = [
   { name: "Início", path: "/" },
@@ -60,6 +65,17 @@ const crumbs = [
         <li aria-current="page">{title}</li>
       </ol>
     </nav>
+
+    <p class="tags">
+      <BodySeal source={norm.source} size="lg" />
+      {
+        segments.map((sg) => (
+          <a class="tag tag-segment" href="/#segmentos">
+            <span class="tag-prefix">a ementa cita</span> {sg.name.toLowerCase()}
+          </a>
+        ))
+      }
+    </p>
 
     <h1>{title}</h1>
 
@@ -106,6 +122,33 @@ const crumbs = [
     <p class="official">
       <a href={norm.url} rel="external noopener">Ler o texto oficial no site {officialSite}</a>
     </p>
+
+    <section aria-labelledby="linha-do-tempo">
+      <h2 id="linha-do-tempo">Linha do tempo</h2>
+      <ol class="timeline">
+        {
+          timeline.map((step) => (
+            <li class:list={["step", `step-${step.kind}`]}>
+              <time class="mono" datetime={step.date}>{formatDate(step.date)}</time>
+              <p>
+                {step.kind === "date" && <>Data da norma</>}
+                {step.kind === "amended" && step.norm && (
+                  <>Alterada pela <a href={normPath(step.norm)}>{officialTitle(step.norm)}</a>, segundo a ementa dela</>
+                )}
+                {step.kind === "cited" && step.norm && (
+                  <>Citada na ementa da <a href={normPath(step.norm)}>{officialTitle(step.norm)}</a></>
+                )}
+                {step.kind === "checked" && (norm.status === "unknown" ? <>Fonte consultada; ela não informa a situação</> : <>Situação conferida na fonte: {status.label}</>)}
+              </p>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="timeline-note">
+        Datas de entrada em vigor e prazos de adaptação ainda não são coletados. Consulte o texto oficial.
+        {segments.length > 0 && <> Os segmentos acima saem da regra "a ementa cita o segmento"; veja <a href="/#segmentos">como são definidos</a>.</>}
+      </p>
+    </section>
 
     <p class="note">
       A situação é a informada pela fonte na data da conferência. Vale sempre o texto oficial. O RegulaOS não dá parecer
@@ -183,6 +226,95 @@ const crumbs = [
 
   dd {
     margin-top: 0.25rem;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .tag {
+    padding: 0.1875rem 0.625rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius);
+    color: var(--color-text);
+    font-size: 0.8125rem;
+    text-decoration: none;
+  }
+
+  .tag:hover {
+    border-color: var(--color-accent);
+  }
+
+  .tag-prefix {
+    color: var(--color-text-muted);
+  }
+
+  .timeline {
+    position: relative;
+    display: grid;
+    gap: 1rem;
+    margin-top: 1rem;
+    padding: 0 0 0 1.5rem;
+    list-style: none;
+  }
+
+  .timeline::before {
+    position: absolute;
+    top: 0.5rem;
+    bottom: 0.5rem;
+    left: 0.3125rem;
+    width: 1px;
+    background: var(--color-border-strong);
+    content: "";
+  }
+
+  .step {
+    position: relative;
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    gap: 0.25rem 1rem;
+  }
+
+  .step::before {
+    position: absolute;
+    top: 0.4375rem;
+    left: -1.5rem;
+    width: 0.6875rem;
+    height: 0.6875rem;
+    border: 2px solid var(--color-border-strong);
+    border-radius: 50%;
+    background: var(--color-background);
+    content: "";
+  }
+
+  .step-date::before {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+  }
+
+  .step-amended::before {
+    border-color: var(--color-accent);
+  }
+
+  .step time {
+    color: var(--color-text-secondary);
+    font-size: 0.875rem;
+  }
+
+  .timeline-note {
+    max-width: var(--measure);
+    margin-top: 1rem;
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+  }
+
+  @media (max-width: 40rem) {
+    .step {
+      grid-template-columns: 1fr;
+    }
   }
 
   .define {

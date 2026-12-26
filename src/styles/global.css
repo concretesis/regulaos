@@ -174,3 +174,77 @@ a:hover {
   color: var(--color-text-muted);
   font-size: 0.875rem;
 }
+
+/* Body seal: acronym on the body's color. The text carries the meaning. */
+.seal {
+  display: inline-block;
+  padding: 0.125rem 0.4375rem;
+  border-radius: var(--radius);
+  color: var(--color-accent-foreground);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  letter-spacing: 0.02em;
+}
+
+.seal-lg {
+  padding: 0.25rem 0.625rem;
+  font-size: 0.875rem;
+}
+
+.seal-bcb {
+  background: var(--color-body-bcb);
+}
+
+.seal-cmn {
+  background: var(--color-body-cmn);
+}
+
+.seal-cvm {
+  background: var(--color-body-cvm);
+}
+
+/* Panels hold charts and grouped facts. */
+.panel {
+  padding: 1.25rem 1.5rem 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+
+.chart {
+  margin: 0;
+}
+
+.chart figcaption h3 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.chart .answer {
+  margin-top: 0.375rem;
+  color: var(--color-text-secondary);
+  font-size: 0.9375rem;
+}
+
+.chart .answer strong {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.chart-source {
+  display: grid;
+  gap: 0.375rem;
+  margin-top: 1.25rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.chart-source .source .source-name,
+.chart-source .source .source-date {
+  font-size: 0.8125rem;
+}

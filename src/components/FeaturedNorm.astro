@@ -1,0 +1,93 @@
+---
+import type { ArchivedNorm } from "../collect/snapshot.ts";
+import { excerpt, formatLongDate, normPath, officialTitle } from "../site/format.ts";
+import type { Segment } from "../site/segments.ts";
+import BodySeal from "./BodySeal.astro";
+
+/** Norm of the week, chosen by the rule in docs/visual.md. Shows the ementa as written, only cut. */
+interface Props {
+  norm: ArchivedNorm;
+  segments: readonly Segment[];
+}
+
+const { norm, segments } = Astro.props;
+const names = segments.map((s) => s.name.toLowerCase());
+const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} e ${names.at(-1)}` : (names[0] ?? "");
+---
+
+<section class="featured" aria-labelledby="destaque-titulo">
+  <h2 id="destaque-titulo">Destaque da semana</h2>
+  <div class="body">
+    <p class="meta">
+      <BodySeal source={norm.source} />
+      <time datetime={norm.date}>{formatLongDate(norm.date)}</time>
+    </p>
+    <h3><a href={normPath(norm)}>{officialTitle(norm)}</a></h3>
+    <blockquote>
+      <p>{excerpt(norm.summary, 220).text}</p>
+    </blockquote>
+    <p class="why">
+      Escolhida porque, entre as normas dos últimos 7 dias, é a que cita mais segmentos na ementa ({list}). A frase acima
+      é o começo da ementa oficial.
+    </p>
+  </div>
+</section>
+
+<style>
+  .featured {
+    display: grid;
+    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+    gap: 1rem 2rem;
+    padding: 1.5rem;
+    border: 1px solid var(--color-border);
+    border-left: 4px solid var(--color-accent);
+    border-radius: var(--radius-panel);
+    background: var(--color-surface);
+  }
+
+  h2 {
+    color: var(--color-accent);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .meta {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+  }
+
+  h3 {
+    margin-top: 0.5rem;
+    font-size: clamp(1.25rem, 2.5vw, 1.625rem);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  h3 a {
+    color: var(--color-text);
+  }
+
+  blockquote {
+    max-width: var(--measure);
+    margin: 0.75rem 0 0;
+    color: var(--color-text);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+
+  .why {
+    max-width: var(--measure);
+    margin-top: 0.75rem;
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+  }
+
+  @media (max-width: 48rem) {
+    .featured {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -1,0 +1,153 @@
+---
+import type { SourceStatus } from "../collect/snapshot.ts";
+import type { Week } from "../site/dashboard.ts";
+import { formatCount, formatDayMonth, shortMonth } from "../site/format.ts";
+import SourceLine from "./SourceLine.astro";
+
+/** Bars drawn at build time. The SVG is decorative for screen readers; the table below carries the data. */
+interface Props {
+  weeks: readonly Week[];
+  sources: readonly SourceStatus[];
+  windowDays: number;
+}
+
+const { weeks, sources, windowDays } = Astro.props;
+const W = 640;
+const H = 220;
+const TOP = 52;
+const BOTTOM = 26;
+const plot = H - TOP - BOTTOM;
+const slot = W / Math.max(1, weeks.length);
+const barWidth = Math.min(36, slot * 0.66);
+const max = Math.max(1, ...weeks.map((w) => w.count));
+const peak = weeks.find((w) => w.peak);
+const bars = weeks.map((w, i) => {
+  const h = w.count === 0 ? 0 : Math.max(3, (w.count / max) * plot);
+  const x = i * slot + (slot - barWidth) / 2;
+  const month = shortMonth(w.start);
+  const newMonth = i === 0 || month !== shortMonth(weeks[i - 1]?.start ?? "");
+  return { ...w, x, y: TOP + plot - h, h, cx: x + barWidth / 2, month, newMonth };
+});
+---
+
+<figure class="chart">
+  <figcaption>
+    <h3>Normas publicadas por semana</h3>
+    <p class="answer">
+      {
+        peak ? (
+          <>
+            Pico na semana de <span class="mono">{formatDayMonth(peak.start)}</span> a{" "}
+            <span class="mono">{formatDayMonth(peak.end)}</span>: <strong>{formatCount(peak.count)} normas</strong>.
+          </>
+        ) : (
+          <>Nenhuma norma nos últimos {windowDays} dias.</>
+        )
+      }
+    </p>
+  </figcaption>
+
+  <svg viewBox={`0 0 ${W} ${H}`} role="presentation" aria-hidden="true" focusable="false">
+    <line class="axis" x1="0" x2={W} y1={TOP + plot + 0.5} y2={TOP + plot + 0.5}></line>
+    {
+      bars.map((b) => (
+        <g class:list={["bar", { peak: b.peak }]}>
+          {b.h > 0 && <rect x={b.x} y={b.y} width={barWidth} height={b.h} rx="2" />}
+          <text class="value" x={b.cx} y={b.y - 6} text-anchor="middle">
+            {b.count}
+          </text>
+          {b.peak && (
+            <text class="peak-label" x={b.cx} y={b.y - 32} text-anchor="middle">
+              pico
+            </text>
+          )}
+          {b.newMonth && (
+            <text class="month" x={b.x} y={H - 6}>
+              {b.month}
+            </text>
+          )}
+        </g>
+      ))
+    }
+  </svg>
+
+  <table class="visually-hidden">
+    <caption>Normas publicadas por semana nos últimos {windowDays} dias</caption>
+    <thead>
+      <tr><th scope="col">Semana</th><th scope="col">Normas</th></tr>
+    </thead>
+    <tbody>
+      {
+        weeks.map((w) => (
+          <tr>
+            <th scope="row">
+              {formatDayMonth(w.start)} a {formatDayMonth(w.end)}
+              {w.peak ? " (pico)" : ""}
+            </th>
+            <td>{w.count}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+
+  <div class="chart-source">
+    <p>Semanas de 7 dias contadas a partir do dia da coleta. Data da norma, não da publicação no Diário Oficial.</p>
+    {sources.map((s) => <SourceLine name={s.name} status={s} />)}
+  </div>
+</figure>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-top: 1rem;
+    overflow: visible;
+  }
+
+  .axis {
+    stroke: var(--color-border-strong);
+    stroke-width: 1;
+  }
+
+  .bar rect {
+    fill: color-mix(in srgb, var(--color-accent) 45%, var(--color-surface));
+  }
+
+  .bar.peak rect {
+    fill: var(--color-accent);
+  }
+
+  .value {
+    fill: var(--color-text-secondary);
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .peak .value,
+  .peak-label {
+    fill: var(--color-accent);
+    font-weight: 600;
+  }
+
+  .peak-label {
+    font-family: var(--font-body);
+    font-size: 12px;
+  }
+
+  .month {
+    fill: var(--color-text-muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  /* The SVG scales down on phones; larger units keep the labels near 10px on screen. */
+  @media (max-width: 40rem) {
+    .value,
+    .peak-label,
+    .month {
+      font-size: 22px;
+    }
+  }
+</style>

@@ -47,6 +47,17 @@ export function formatLongDate(day: string): string {
 }
 
 /** YYYY-MM to "dezembro de 2026". */
+/** Short month for chart axes: "set", "out", "dez". */
+export function shortMonth(day: string): string {
+  const month = Number(day.slice(5, 7));
+  return (MONTHS[month - 1] ?? "").slice(0, 3);
+}
+
+/** Day and month, "11/12", for compact chart labels. */
+export function formatDayMonth(day: string): string {
+  return `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+}
+
 export function formatMonth(month: string): string {
   const [year, m] = month.split("-").map(Number);
   return `${MONTHS[(m ?? 1) - 1]} de ${year}`;

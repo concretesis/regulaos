@@ -1,0 +1,115 @@
+---
+import type { ArchivedNorm } from "../collect/snapshot.ts";
+import { excerpt, formatDate, normPath, normTitle, statusLabel } from "../site/format.ts";
+import { segmentsOf } from "../site/segments.ts";
+import { themesOf } from "../site/themes.ts";
+import BodySeal from "./BodySeal.astro";
+
+/** One recent norm as a panel card. The whole card opens the norm page. */
+interface Props {
+  norm: ArchivedNorm;
+  headingLevel?: "h3" | "h4";
+}
+
+const { norm, headingLevel = "h3" } = Astro.props;
+const Heading = headingLevel;
+const status = statusLabel(norm.status);
+const themes = themesOf(norm);
+const segments = segmentsOf(norm).map((s) => s.slug);
+const short = excerpt(norm.summary, 180);
+---
+
+<article class="norm-card" data-segments={segments.join(" ")}>
+  <div class="top">
+    <BodySeal source={norm.source} />
+    <time class="mono" datetime={norm.date}>{formatDate(norm.date)}</time>
+  </div>
+  <Heading class="name">
+    <a href={normPath(norm)}>{normTitle(norm)}</a>
+  </Heading>
+  <p class="ementa">{norm.summary === "" ? "Ementa não informada pela fonte." : short.text}</p>
+  <div class="bottom">
+    <span class={`badge badge-${status.tone}`}>{status.label}</span>
+    {themes.length > 0 && <span class="themes">{themes.map((t) => t.name).join(", ")}</span>}
+  </div>
+</article>
+
+<style>
+  .norm-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    padding: 1.125rem 1.25rem 1.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-panel);
+    background: var(--color-surface);
+  }
+
+  .norm-card:hover,
+  .norm-card:focus-within {
+    border-color: var(--color-border-strong);
+    background: var(--color-surface-elevated);
+  }
+
+  .norm-card[hidden] {
+    display: none;
+  }
+
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+  }
+
+  .name {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .name a {
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  /* The link covers the card, so the whole card is clickable and keyboard focus stays on one link. */
+  .name a::after {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-panel);
+    content: "";
+  }
+
+  .name a:focus-visible {
+    outline: none;
+  }
+
+  .name a:focus-visible::after {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .ementa {
+    color: var(--color-text-secondary);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  .bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.875rem;
+    margin-top: auto;
+    padding-top: 0.25rem;
+  }
+
+  .themes {
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+  }
+</style>

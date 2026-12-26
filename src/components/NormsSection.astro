@@ -1,7 +1,8 @@
 ---
 import { recentNorms, type NormsSnapshot } from "../collect/snapshot.ts";
-import { excerpt, formatCount, formatDate, normPath, normTitle, statusLabel } from "../site/format.ts";
-import AlertBlock from "./AlertBlock.astro";
+import { formatCount, formatDate } from "../site/format.ts";
+import { activeSegments, MIN_SEGMENT_NORMS, SEGMENTS } from "../site/segments.ts";
+import NormCard from "./NormCard.astro";
 import SourceLine from "./SourceLine.astro";
 
 interface Props {
@@ -9,19 +10,18 @@ interface Props {
 }
 
 const { snapshot } = Astro.props;
-const EXCERPT_LENGTH = 240;
-const bodies = ["BCB", "CMN", "CVM"] as const;
 const recent = recentNorms(snapshot);
-const countBy = (body: string) => recent.filter((n) => n.source === body).length;
+const segments = activeSegments(recent);
+const total = formatCount(recent.length);
 ---
 
 <section class="section" id="normas" aria-labelledby="normas-title">
   <div class="wrap">
     <h2 class="section-title" id="normas-title">Normas dos últimos {snapshot.windowDays} dias</h2>
     <p class="section-lead">
-      Resoluções do CMN, resoluções e instruções normativas do BCB e resoluções da CVM publicadas desde{" "}
-      <span class="mono">{formatDate(snapshot.since)}</span>. O resumo é a ementa oficial. Para a situação de cada norma,
-      vale sempre o texto oficial.
+      Resoluções do CMN, resoluções e instruções normativas do BCB e resoluções da CVM com data desde{" "}
+      <span class="mono">{formatDate(snapshot.since)}</span>. O texto de cada cartão é o começo da ementa oficial. Para a
+      situação de cada norma, vale sempre o texto oficial.
     </p>
 
     <div class="sources">
@@ -33,118 +33,96 @@ const countBy = (body: string) => recent.filter((n) => n.source === body).length
         <p class="empty">Nenhuma norma desses tipos foi publicada no período, ou ainda não há dados coletados.</p>
       ) : (
         <>
-          <div class="filter" role="group" aria-label="Filtrar por órgão" data-filter hidden>
-            <button type="button" aria-pressed="true" data-body="all">
-              Todas <span class="mono">{formatCount(recent.length)}</span>
-            </button>
-            {bodies.map((body) => (
-              <button type="button" aria-pressed="false" data-body={body} disabled={countBy(body) === 0}>
-                {body} <span class="mono">{formatCount(countBy(body))}</span>
-              </button>
-            ))}
-          </div>
-          <p class="visually-hidden" aria-live="polite" data-filter-status />
+          {segments.length > 0 && (
+            <div class="filter" data-filter hidden>
+              <p class="filter-title" id="filtro-titulo">Filtrar pelo segmento citado na ementa</p>
+              <div class="filter-buttons" role="group" aria-labelledby="filtro-titulo">
+                <button type="button" aria-pressed="true" data-segment="all">
+                  Todas <span class="mono">{total}</span>
+                </button>
+                {segments.map(({ segment, norms }) => (
+                  <button type="button" aria-pressed="false" data-segment={segment.slug}>
+                    {segment.name} <span class="mono">{formatCount(norms.length)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
-          <table class="norms">
-            <caption class="visually-hidden">Normas publicadas desde {formatDate(snapshot.since)}</caption>
-            <thead>
-              <tr>
-                <th scope="col">Data</th>
-                <th scope="col">Norma</th>
-                <th scope="col">Ementa</th>
-                <th scope="col">Situação</th>
-              </tr>
-            </thead>
-            <tbody>
-              {recent.map((norm) => {
-                const short = excerpt(norm.summary, EXCERPT_LENGTH);
-                const status = statusLabel(norm.status);
-                return (
-                  <tr data-body={norm.source}>
-                    <td class="date mono">
-                      <time datetime={norm.date}>{formatDate(norm.date)}</time>
-                    </td>
-                    <td class="title">
-                      <a href={normPath(norm)}>{normTitle(norm)}</a>
-                      <a class="official" href={norm.url} rel="external noopener">
-                        texto oficial<span class="visually-hidden"> da {normTitle(norm)}</span>
-                      </a>
-                    </td>
-                    <td class="summary">
-                      {norm.summary === "" ? (
-                        <p class="missing">Ementa não informada pela fonte.</p>
-                      ) : short.truncated ? (
-                        <div class="more">
-                          <p class="short">{short.text}</p>
-                          <details>
-                            <summary>
-                              <span class="when-closed">ver mais</span>
-                              <span class="when-open">ver menos</span>
-                            </summary>
-                            <p>{norm.summary}</p>
-                          </details>
-                        </div>
-                      ) : (
-                        <p>{norm.summary}</p>
-                      )}
-                    </td>
-                    <td class="status">
-                      <span class={`badge badge-${status.tone}`}>{status.label}</span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <p class="shown" aria-live="polite">
+            <span data-shown>Mostrando todas as {total} normas</span> dos últimos {snapshot.windowDays} dias.
+          </p>
+
+          <div class="cards">
+            {recent.map((norm) => <NormCard norm={norm} />)}
+          </div>
+
+          <details class="rules" id="segmentos">
+            <summary>Como os segmentos são definidos</summary>
+            <p>
+              Uma norma entra num segmento quando a ementa oficial cita o segmento. A regra é automática e só lê palavras:
+              não diz se a norma se aplica a você. Só vira filtro o segmento com pelo menos {MIN_SEGMENT_NORMS} normas
+              nos últimos {snapshot.windowDays} dias.
+            </p>
+            <ul>
+              {SEGMENTS.map((s) => (
+                <li>
+                  <strong>{s.name}:</strong> {s.rule}.
+                </li>
+              ))}
+            </ul>
+          </details>
         </>
       )
     }
 
     <p class="more-pages">
-      Páginas por órgão: <a href="/bcb/">BCB</a>, <a href="/cmn/">CMN</a> e <a href="/cvm/">CVM</a>. Normas mais antigas
-      ficam no <a href="/arquivo/">arquivo por mês</a>, e há páginas por <a href="/temas/">tema</a>.
+      Páginas por órgão: <a href="/bcb/">BCB</a>, <a href="/cmn/">CMN</a> e <a href="/cvm/">CVM</a>. A tabela com todas as
+      normas, inclusive as mais antigas, fica no <a href="/arquivo/">arquivo</a>, e há páginas por
+      <a href="/temas/">tema</a>.
     </p>
-
-    <AlertBlock />
   </div>
 </section>
 
 <script>
   const group = document.querySelector<HTMLElement>("[data-filter]");
-  const status = document.querySelector<HTMLElement>("[data-filter-status]");
-  if (group) {
+  const shown = document.querySelector<HTMLElement>("[data-shown]");
+  if (group && shown) {
     const buttons = [...group.querySelectorAll<HTMLButtonElement>("button")];
-    const rows = [...document.querySelectorAll<HTMLTableRowElement>(".norms tbody tr")];
+    const cards = [...document.querySelectorAll<HTMLElement>(".cards [data-segments]")];
+    const total = cards.length;
+    const apply = (segment: string) => {
+      const button = buttons.find((b) => b.dataset.segment === segment) ?? buttons[0];
+      if (!button) return;
+      const chosen = button.dataset.segment ?? "all";
+      let count = 0;
+      for (const card of cards) {
+        card.hidden = chosen !== "all" && !(card.dataset.segments ?? "").split(" ").includes(chosen);
+        if (!card.hidden) count += 1;
+      }
+      for (const other of buttons) other.setAttribute("aria-pressed", String(other === button));
+      const name = button.firstChild?.textContent?.trim() ?? "";
+      shown.textContent =
+        chosen === "all" ? `Mostrando todas as ${total} normas` : `Mostrando ${count} de ${total} normas (${name})`;
+    };
     group.hidden = false;
-    for (const button of buttons) {
-      button.addEventListener("click", () => {
-        const body = button.dataset.body;
-        let shown = 0;
-        for (const row of rows) {
-          row.hidden = body !== "all" && row.dataset.body !== body;
-          if (!row.hidden) shown += 1;
-        }
-        for (const other of buttons) other.setAttribute("aria-pressed", String(other === button));
-        if (status) status.textContent = `Mostrando ${shown} normas`;
-      });
-    }
+    for (const button of buttons) button.addEventListener("click", () => apply(button.dataset.segment ?? "all"));
+    const requested = new URLSearchParams(location.search).get("segmento");
+    if (requested) apply(requested);
   }
 </script>
 
 <style>
   .sources {
-    margin-top: 1.5rem;
+    margin-top: 1rem;
   }
 
   .empty {
-    margin-top: 2rem;
-    color: var(--color-text-secondary);
+    margin-top: 1.5rem;
+    color: var(--color-text-muted);
   }
 
   .filter {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
     margin-top: 2rem;
   }
 
@@ -152,15 +130,27 @@ const countBy = (body: string) => recent.filter((n) => n.source === body).length
     display: none;
   }
 
+  .filter-title {
+    color: var(--color-text-secondary);
+    font-size: 0.875rem;
+  }
+
+  .filter-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.625rem;
+  }
+
   .filter button {
     display: inline-flex;
-    gap: 0.5rem;
     align-items: baseline;
-    min-height: 2.5rem;
-    padding: 0.5rem 0.875rem;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    padding: 0.625rem 1rem;
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius);
-    background: transparent;
+    background: var(--color-surface);
     color: var(--color-text);
     font: inherit;
     font-size: 0.9375rem;
@@ -168,45 +158,57 @@ const countBy = (body: string) => recent.filter((n) => n.source === body).length
   }
 
   .filter button .mono {
-    color: var(--color-text-muted);
-    font-size: 0.8125rem;
+    color: var(--color-text-secondary);
+    font-size: 0.875rem;
   }
 
   .filter button:hover {
-    border-color: var(--color-text);
+    border-color: var(--color-accent);
   }
 
   .filter button[aria-pressed="true"] {
     border-color: var(--color-accent);
     background: var(--color-accent);
     color: var(--color-accent-foreground);
+    font-weight: 600;
   }
 
   .filter button[aria-pressed="true"] .mono {
     color: var(--color-accent-foreground);
   }
 
-  .filter button:disabled {
-    background: var(--color-surface-elevated);
-    border-color: var(--color-surface-elevated);
-    color: var(--color-text-muted);
-    cursor: not-allowed;
-  }
-
-  .norms {
-    width: 100%;
+  .shown {
     margin-top: 1.25rem;
-    border-collapse: collapse;
+    color: var(--color-text-secondary);
     font-size: 0.9375rem;
   }
 
-  .norms th {
-    padding: 0.625rem 1rem 0.625rem 0;
-    border-bottom: 1px solid var(--color-border-strong);
-    color: var(--color-text-muted);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    text-align: left;
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: 0.875rem;
+    margin-top: 1rem;
+  }
+
+  .rules {
+    max-width: var(--measure);
+    margin-top: 1.5rem;
+    color: var(--color-text-secondary);
+    font-size: 0.9375rem;
+  }
+
+  .rules summary {
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  .rules p,
+  .rules ul {
+    margin-top: 0.75rem;
+  }
+
+  .rules ul {
+    padding-left: 1.25rem;
   }
 
   .more-pages {
@@ -214,134 +216,5 @@ const countBy = (body: string) => recent.filter((n) => n.source === body).length
     margin-top: 1.5rem;
     color: var(--color-text-secondary);
     font-size: 0.9375rem;
-  }
-
-  .title .official {
-    display: block;
-    margin-top: 0.25rem;
-    color: var(--color-text-muted);
-    font-size: 0.8125rem;
-  }
-
-  .norms td {
-    padding: 1rem 1rem 1rem 0;
-    border-bottom: 1px solid var(--color-border);
-    vertical-align: top;
-  }
-
-  .norms tr[hidden] {
-    display: none;
-  }
-
-  .date {
-    width: 7.5rem;
-    color: var(--color-text-secondary);
-    font-size: 0.875rem;
-    white-space: nowrap;
-  }
-
-  .title {
-    width: 13rem;
-    font-weight: 500;
-  }
-
-  .summary {
-    color: var(--color-text-secondary);
-  }
-
-  .summary p {
-    max-width: var(--measure);
-  }
-
-  .missing {
-    color: var(--color-text-muted);
-  }
-
-  .more:has(details[open]) .short {
-    display: none;
-  }
-
-  .more summary {
-    display: inline-block;
-    margin-top: 0.375rem;
-    color: var(--color-text);
-    font-size: 0.875rem;
-    text-decoration: underline;
-    text-decoration-color: var(--color-border-strong);
-    text-underline-offset: 0.2em;
-    cursor: pointer;
-    list-style: none;
-  }
-
-  .more summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .more summary:hover {
-    text-decoration-color: var(--color-accent);
-  }
-
-  .more details[open] summary {
-    margin-top: 0;
-    margin-bottom: 0.375rem;
-  }
-
-  .more .when-open,
-  .more details[open] .when-closed {
-    display: none;
-  }
-
-  .more details[open] .when-open {
-    display: inline;
-  }
-
-  .status {
-    width: 12rem;
-    padding-right: 0;
-  }
-
-  @media (max-width: 48rem) {
-    .norms thead {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-
-    .norms,
-    .norms tbody,
-    .norms tr,
-    .norms td {
-      display: block;
-      width: auto;
-    }
-
-    .norms tr {
-      display: grid;
-      grid-template-columns: auto 1fr;
-      column-gap: 1rem;
-      padding-block: 1rem;
-      border-bottom: 1px solid var(--color-border);
-    }
-
-    .norms td {
-      padding: 0;
-      border: 0;
-    }
-
-    .norms .date {
-      grid-column: 1;
-    }
-
-    .norms .title {
-      grid-column: 2;
-    }
-
-    .norms .summary,
-    .norms .status {
-      grid-column: 1 / -1;
-      margin-top: 0.5rem;
-    }
   }
 </style>

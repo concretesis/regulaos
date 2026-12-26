@@ -1,5 +1,6 @@
 ---
 import ListingPage from "../../components/ListingPage.astro";
+import NormTable from "../../components/NormTable.astro";
 import { loadSiteData } from "../../site/data.ts";
 import { formatCount, formatDate, formatMonth } from "../../site/format.ts";
 import { monthListings, statusesFor } from "../../site/listings.ts";
@@ -7,6 +8,7 @@ import { monthListings, statusesFor } from "../../site/listings.ts";
 const { norms } = loadSiteData();
 const months = monthListings(norms.norms);
 const first = norms.norms.map((n) => n.date).sort().at(0);
+const newestFirst = [...norms.norms].sort((a, b) => b.date.localeCompare(a.date) || b.number - a.number);
 ---
 
 <ListingPage
@@ -22,7 +24,8 @@ const first = norms.norms.map((n) => n.date).sort().at(0);
     {first && (<>, desde <span class="mono">{formatDate(first)}</span></>)}. Nenhuma sai do arquivo, e a situação de cada
     uma é conferida na fonte a cada coleta.
   </p>
-  <ul class="index-list" slot="after">
+  <div slot="after">
+  <ul class="index-list">
     {
       months.map(({ month, norms: list }) => (
         <li>
@@ -32,4 +35,21 @@ const first = norms.norms.map((n) => n.date).sort().at(0);
       ))
     }
   </ul>
+  <h2 class="all-title">Todas as normas</h2>
+  <p class="all-lead">A tabela completa, da mais nova para a mais antiga, para quem quer varrer o arquivo.</p>
+  <NormTable norms={newestFirst} caption="Todas as normas do arquivo, da mais nova para a mais antiga" />
+  </div>
 </ListingPage>
+
+<style>
+  .all-title {
+    margin-top: 3rem;
+    font-size: 1.375rem;
+    font-weight: 600;
+  }
+
+  .all-lead {
+    margin-top: 0.5rem;
+    color: var(--color-text-secondary);
+  }
+</style>

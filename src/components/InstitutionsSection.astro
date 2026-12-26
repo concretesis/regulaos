@@ -37,7 +37,7 @@ const plural = (n: number) => (n === 1 ? "instituição" : "instituições");
     {
       panorama && (
         <div class="panorama">
-          <div class="by-state">
+          <div class="by-state panel">
             <h3>Por estado</h3>
             <ol class="tiles" aria-label="Instituições por estado, dispostas como no mapa do Brasil">
               {tiles.map((t) => (
@@ -54,12 +54,12 @@ const plural = (n: number) => (n === 1 ? "instituição" : "instituições");
               ))}
             </ol>
             <p class="legend">
-              Quanto mais forte o verde, mais instituições têm sede no estado.
+              Quanto mais forte a cor, mais instituições têm sede no estado. O número de cada estado está escrito no quadro.
               {notInformed > 0 && ` Sem estado informado: ${formatCount(notInformed)}.`}
             </p>
           </div>
 
-          <div class="by-type">
+          <div class="by-type panel">
             <h3>Por tipo</h3>
             <ol class="bars">
               {panorama.byType.map((t) => (
@@ -76,6 +76,16 @@ const plural = (n: number) => (n === 1 ? "instituição" : "instituições");
         </div>
       )
     }
+    {
+      panorama && (
+        <div class="chart-source">
+          <p>
+            Contagem da última coleta. O RegulaOS ainda não guarda as contagens anteriores, por isso não mostra variação.
+          </p>
+          <SourceLine name={snapshot.source.name} status={snapshot.source} />
+        </div>
+      )
+    }
   </div>
 </section>
 
@@ -85,16 +95,16 @@ const plural = (n: number) => (n === 1 ? "instituição" : "instituições");
   }
 
   .total {
-    color: var(--color-text);
-    font-size: 1.125em;
-    font-weight: 500;
+    color: var(--color-accent);
+    font-size: 1.5em;
+    font-weight: 600;
   }
 
   .panorama {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: clamp(2rem, 5vw, 4rem);
-    margin-top: 2.5rem;
+    gap: 1rem;
+    margin-top: 2rem;
   }
 
   h3 {
@@ -193,7 +203,7 @@ const plural = (n: number) => (n === 1 ? "instituição" : "instituições");
   .bar span {
     display: block;
     height: 100%;
-    background: var(--color-accent);
+    background: var(--color-text-secondary);
   }
 
   @media (max-width: 56rem) {
