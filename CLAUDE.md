@@ -20,6 +20,15 @@ Decidido: resumo = ementa oficial, sem IA. Janela de 90 dias. Tipos: Resolução
 
 Site com uma página por norma, páginas por órgão (`/bcb/`, `/cmn/`, `/cvm/`), por tema e arquivo por mês, além de `robots.txt`, `sitemap.xml` e `llms.txt` (decidido em 25/12/2026). O convite para receber normas por e-mail fica logo abaixo da tabela e é um link de e-mail: não há envio automático.
 
+### Radar de novas empresas (aprovado em 26/12/2026)
+
+Cruza as instituições autorizadas pelo BCB com empresas recém-abertas na base pública do CNPJ da Receita Federal. Público: consultorias e escritórios que prospectam instituições novas. Ordem: 1) teste da base da Receita, sem código de coleta, anotado em `docs/fontes.md`; 2) quem administra o projeto revisa a lista de CNAEs e o desenho das fichas; 3) só então a coleta, as páginas, o sitemap e o `llms.txt`.
+
+- **Fichas:** razão social, CNPJ, CNAEs, data de abertura, município e UF, capital social, situação cadastral e situação no BCB, cada bloco com fonte e data (e a competência da base da Receita). Sócio pessoa jurídica pode aparecer; sócio pessoa física entra só como número ("2 sócios pessoa física"), nunca nome nem CPF. Sem endereço completo, telefone ou e-mail.
+- **Lista principal:** só CNAEs cuja atividade exige autorização do BCB. A lista de CNAEs fica num arquivo legível, com o nome oficial ao lado do código, e quem administra o projeto a revisa antes de virar código. Rótulo exatamente "sem autorização encontrada na coleta de [data]". Não dizer nem sugerir que a empresa precisa de autorização ou de estruturação.
+- **Instituições:** a coleta passa a guardar a lista de CNPJs das instituições em funcionamento (CNPJ de empresa, sem dado pessoal), para o cruzamento. O panorama continua só com contagens.
+- **Nesta versão:** exportação desligada, com aviso na página; "receber o radar mensal" é um link de e-mail, como os outros botões. Sem Worker nem serviço de e-mail por enquanto.
+
 Fora do escopo: login, cadastro, cobrança, planos e preços, chat com IA, watchlists, dossiês e white-label. Não crie tabelas, telas ou código "para o futuro".
 
 ## Arquitetura
@@ -116,6 +125,6 @@ Decisões em aberto:
 
 - Meta de interesse e lista de quem vai receber o link.
 
-Etapas: 1 base · 2 teste das fontes · 3 coleta de normas · 4 coleta de instituições · 5 site local · 6 publicação automática · 7 páginas por norma e SEO.
+Etapas: 1 base · 2 teste das fontes · 3 coleta de normas · 4 coleta de instituições · 5 site local · 6 publicação automática · 7 páginas por norma e SEO · 8 radar de novas empresas (base da Receita testada em 26/12/2026; aguarda revisão da lista de CNAEs em `docs/fontes.md`).
 
-Depois da publicação da etapa 7: registrar o sitemap no Search Console e no Bing (feito à mão por quem administra o site) e conferir se o bloqueio de robôs de IA do Cloudflare está desligado.
+Depois da publicação da etapa 7: registrar o sitemap no Search Console e no Bing (feito à mão por quem administra o site). O bloqueio de robôs de IA do Cloudflare foi conferido desligado em 26/12/2026.

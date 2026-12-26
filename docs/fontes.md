@@ -18,6 +18,7 @@ Teste feito em 24/12/2026, a partir de um computador no Brasil. Os números abai
 | BCB, campos de ligação e vigência (`exibenormativo`) | Ideia: "altera a norma X" e "vigora a partir de" | Funciona, com atraso no preenchimento (25/12) |
 | BCB, `audpub` consultas ativas (HTML) | Ideia: consultas públicas abertas | Funciona com cookie de sessão (25/12) |
 | CVM, lista de audiências e consultas (HTML) | Ideia: consultas públicas abertas | Funciona (25/12) |
+| Receita, base do CNPJ (dados abertos, mensal) | Radar de novas empresas | Funciona, competência 2026-12 (26/12) |
 
 Acesso de fora do Brasil: testado em 25/12/2026, às 21h35 de Brasília, na primeira execução da rotina no GitHub Actions (servidor `ubuntu-latest`). A busca de normas do BCB (92 normas), as páginas de resolução da CVM (8) e os quatro conjuntos da Olinda (1.715 instituições) responderam sem bloqueio.
 
@@ -245,6 +246,134 @@ GET https://conteudo.cvm.gov.br/system/modules/br.com.squadra.principal/elements
 - As duas fontes dão número, prazo, tema e link, que é o necessário para "consultas abertas, com prazo".
 - O BCB precisa do pote de cookies e pode mudar sem aviso, porque é um sistema web antigo. A CVM é mais simples.
 - O volume é pequeno: 3 consultas abertas no BCB e nenhuma na CVM em 25/12/2026. A seção ficaria vazia em muitos dias, e então precisa dizer isso claramente.
+
+## Receita Federal: base do CNPJ (radar)
+
+Teste feito em 26/12/2026, num computador no Brasil, com a competência de dezembro de 2026 (arquivos de 13/12/2026). Nenhum código de coleta: só medição. Os arquivos foram lidos compactados, só os campos abaixo foram lidos, e só contagens foram guardadas. Endereço, telefone, e-mail, razão social e nomes não foram lidos. Os arquivos foram apagados depois do teste.
+
+### Onde está
+
+- Servidor de arquivos da Receita: `https://arquivos.receitafederal.gov.br/`. A página inicial redireciona para o link público `index.php/s/gn672Ad4CF8N6TK`, que é aberto (não é segredo nem chave). A base fica em `Dados/Cadastros/CNPJ/AAAA-MM/`, uma pasta por mês; em 26/12/2026 havia de `2026-07` a `2026-12`.
+- Listar a pasta: `PROPFIND` em `https://arquivos.receitafederal.gov.br/public.php/webdav/Dados/Cadastros/CNPJ/AAAA-MM/`, com o código do link como usuário e senha vazia. A resposta traz nome, tamanho e data de cada arquivo, o que permite conferir o download.
+- Baixar: `https://arquivos.receitafederal.gov.br/public.php/dav/files/gn672Ad4CF8N6TK/Dados/Cadastros/CNPJ/AAAA-MM/<arquivo>.zip`.
+- Não funcionam mais: `dadosabertos.rfb.gov.br` (não responde), `arquivos.receitafederal.gov.br/dados/cnpj/...` (404) e a página antiga de "dados públicos CNPJ" no gov.br (pede login). A Receita mudou os caminhos em janeiro de 2026, segundo o projeto público `rictom/cnpj-sqlite`; o link pode mudar de novo.
+- Dicionário de dados: `https://www.gov.br/receitafederal/dados/cnpj-metadados.pdf` (6 páginas, baixado em 26/12/2026).
+
+### Tamanho
+
+| Tabela | Arquivos | Compactado | Descompactado | Linhas |
+| --- | --- | --- | --- | --- |
+| Estabelecimentos | 10 | 5,39 GB | 17,5 GB | 74.791.846 |
+| Empresas | 10 | 1,40 GB | 5,6 GB | 71.476.474 |
+| Sócios (não baixado) | 10 | 0,70 GB | — | — |
+| Simples e MEI (não baixado) | 1 | 0,32 GB | — | — |
+| Tabelas de códigos (CNAE, natureza jurídica etc.) | 6 | menos de 1 MB | — | — |
+| **Total da competência** | **37** | **7,92 GB** | | |
+
+- Cada tabela vem em dez partes: as partes 1 a 9 têm o mesmo número de linhas, e a parte 0 leva o resto (Estabelecimentos0 tem 2,35 GB sozinho).
+- Download: um arquivo por vez começou a 3 MB/s e caiu para 0,8 MB/s. Três ao mesmo tempo deram 5,5 MB/s, e os 6,8 GB do teste chegaram em 17 minutos.
+- Leitura: 4,5 minutos para as duas tabelas, com pico de 1,6 GB de memória num script que guardava 1,2 milhão de linhas. A coleta guardaria só os CNAEs da lista, bem menos que isso.
+- Para o GitHub Actions: rodar uma vez por mês (a Receita publica uma base por mês). Os 6,8 GB cabem no disco do servidor, e o tempo fica bem abaixo do limite de 6 horas por tarefa. A rotina precisa tentar de novo quando o servidor da Receita estiver lento e, se falhar, manter a última base boa e avisar no site.
+
+### Campos que existem de verdade
+
+Conferidos contra o dicionário: todas as linhas de Estabelecimentos têm 30 campos, e todas as de Empresas têm 7.
+
+- **Estabelecimentos (usados no teste):** CNPJ básico (8 dígitos), matriz ou filial, situação cadastral, data de início da atividade (`AAAAMMDD`), CNAE principal, CNAEs secundários (separados por vírgula), UF e código do município.
+- **Estabelecimentos (não lidos):** nome fantasia, endereço completo, dois telefones, fax e e-mail. Eles existem na base; o radar não deve ler nem guardar.
+- **Empresas (usados):** natureza jurídica e capital social (com vírgula decimal). Também existem razão social, qualificação do responsável, porte (00, 01 micro, 03 pequeno porte, 05 demais) e ente federativo. Em empresário individual, a razão social costuma ser o nome da pessoa.
+- **Sócios (pelo dicionário, não baixado):** identificador (1 pessoa jurídica, 2 pessoa física, 3 estrangeiro), nome ou razão social, CPF ou CNPJ (CPF com dígitos ocultos), qualificação, data de entrada, representante legal e faixa etária. Dá para contar sócios pessoa física sem ler o nome. O projeto `rictom/cnpj-sqlite` diz que, desde agosto de 2026, o sócio pessoa jurídica traz só a raiz do CNPJ; não conferido.
+- **MEI:** a opção pelo MEI fica só no arquivo do Simples, que não foi baixado. A natureza "Empresário (Individual)" aparece em 757 das empresas recentes com CNAE financeiro principal.
+- **Situação cadastral:** na base vem com dois dígitos (`02` ativa), embora o dicionário escreva "2". Distribuição dos estabelecimentos: baixada 35.350.936, ativa 28.951.681, inapta 10.049.855, suspensa 328.121, nula 111.253.
+- **CNPJ alfanumérico:** nenhuma raiz com letra nesta competência. A Receita anunciou o primeiro CNPJ alfanumérico em julho de 2026, então a coleta precisa tratar o CNPJ como texto.
+- **Caracteres nulos:** duas linhas (em Estabelecimentos0 e 3) trazem um caractere nulo que derruba o leitor de CSV. Removê-lo antes de ler.
+- **Não existe:** data de autorização, data em que a empresa apareceu na base, nem qualquer ligação com o BCB. "Nova nesta coleta" só sai comparando com o retrato do mês anterior.
+
+### Volume mensal com CNAE financeiro
+
+Matrizes abertas no mês com CNAE principal ou secundário nas divisões 64, 65 ou 66 (todas as atividades financeiras, de seguros e auxiliares). Os cortes são acumulados da esquerda para a direita.
+
+| Mês de abertura | Todas | Ativas | Ativas, sem empresário individual | + capital ≥ R$ 10 mil | + capital ≥ R$ 100 mil | + capital ≥ R$ 1 milhão |
+| --- | --- | --- | --- | --- | --- | --- |
+| dez/2025 | 13.038 | 12.439 | 12.358 | 9.961 | 6.799 | 3.539 |
+| jan/2026 | 10.188 | 9.445 | 9.336 | 7.250 | 4.055 | 1.781 |
+| fev/2026 | 9.279 | 8.648 | 8.536 | 6.474 | 3.280 | 1.242 |
+| mar/2026 | 11.153 | 10.487 | 10.362 | 7.677 | 3.947 | 1.419 |
+| abr/2026 | 9.207 | 8.639 | 8.528 | 6.386 | 3.204 | 1.183 |
+| mai/2026 | 8.693 | 8.236 | 8.135 | 5.840 | 2.898 | 1.010 |
+| jun/2026 | 9.243 | 8.817 | 8.695 | 6.108 | 3.075 | 1.092 |
+| jul/2026 | 9.512 | 9.256 | 9.132 | 6.510 | 3.240 | 1.124 |
+| ago/2026 | 9.730 | 9.529 | 9.418 | 6.865 | 3.368 | 1.260 |
+| set/2026 | 9.372 | 9.248 | 9.152 | 6.533 | 3.340 | 1.213 |
+| out/2026 | 9.427 | 9.348 | 9.267 | 6.482 | 3.174 | 1.194 |
+| nov/2026 | 9.811 | 9.772 | 9.694 | 6.852 | 3.653 | 1.515 |
+| dez/2026 (até 13/12) | 4.774 | 4.763 | 4.723 | 3.522 | 2.033 | 905 |
+
+- São cerca de 9 a 10 mil por mês, e a maior parte não tem nada a ver com o BCB. Entre as abertas desde dezembro de 2025, 57.657 são holdings de instituições não financeiras (6462-0/00), 8.050 outras sociedades de participação, 6.947 corretores de seguros e 4.690 fundos de investimento.
+- Os cortes de situação e de empresário individual quase não mudam o volume. O capital mínimo é o corte que pesa.
+
+### Cruzamento com o BCB por CNPJ
+
+Lista do BCB lida na Olinda em 26/12/2026, às 15h42 de Brasília: 1.715 instituições em funcionamento, com CNPJ de 8 dígitos.
+
+- **Todas as 1.715 foram encontradas na Receita pela raiz do CNPJ**, como matriz. 1.714 estão ativas; 1 está inapta. Nesse sentido do cruzamento, o casamento por nome não é necessário.
+- CNAE principal das autorizadas: 1.389 estão nos CNAEs da lista proposta abaixo; 243 nos CNAEs genéricos (quadro "Ambíguos"); 83 em CNAEs fora das divisões financeiras, como 8299-7/99, 7490-1/04, 8291-1/00 e 6202-3/00 (instituições de pagamento) e 9430-8/00 (administradoras de consórcio).
+- Instituições de pagamento e sociedades de crédito direto usam sobretudo CNAEs genéricos: 86 IPs e 36 SCDs no 6619-3/99, 60 SCDs no 6499-9/99. Esses CNAEs são divididos com milhares de empresas que o BCB não lista.
+- Das 319 empresas abertas desde dezembro de 2025, ativas e com CNAE da lista proposta, só 6 já constam do BCB. Uma instituição leva meses ou anos entre abrir a empresa e ser autorizada, então uma empresa nova "sem autorização encontrada" é o caso comum.
+
+### Lista de CNAEs para revisão
+
+Proposta pela descrição oficial do CNAE: atividades que, pelo nome, são de instituição que funciona com autorização do BCB. Não é parecer jurídico. Quem administra o projeto revisa antes de virar código. "Ativas" conta matrizes ativas com o CNAE como atividade principal; "no BCB" conta as que casam por CNPJ com a lista de 26/12/2026; "novas" conta as abertas desde 01/12/2025.
+
+**Proposta para a lista principal (22 CNAEs)**
+
+| CNAE | Nome oficial | Ativas | No BCB | Novas | Novas no BCB | Segmento do BCB |
+| --- | --- | --- | --- | --- | --- | --- |
+| 6421-2/00 | Bancos comerciais | 210 | 19 | 13 | 0 | Banco comercial |
+| 6422-1/00 | Bancos múltiplos, com carteira comercial | 197 | 97 | 9 | 0 | Banco múltiplo |
+| 6423-9/00 | Caixas econômicas | 1 | 1 | 0 | 0 | Caixa econômica |
+| 6424-7/01 | Bancos cooperativos | 4 | 2 | 0 | 0 | Banco cooperativo |
+| 6424-7/02 | Cooperativas centrais de crédito | 32 | 24 | 2 | 0 | Cooperativa de crédito (central) |
+| 6424-7/03 | Cooperativas de crédito mútuo | 749 | 650 | 2 | 0 | Cooperativa de crédito |
+| 6424-7/04 | Cooperativas de crédito rural | 106 | 56 | 5 | 0 | Cooperativa de crédito |
+| 6431-0/00 | Bancos múltiplos, sem carteira comercial | 38 | 28 | 1 | 0 | Banco múltiplo |
+| 6432-8/00 | Bancos de investimento | 33 | 12 | 0 | 0 | Banco de investimento |
+| 6433-6/00 | Bancos de desenvolvimento | 12 | 4 | 1 | 0 | Banco de desenvolvimento |
+| 6434-4/00 | Agências de fomento | 59 | 16 | 0 | 0 | Agência de fomento |
+| 6435-2/01 | Sociedades de crédito imobiliário | 26 | 0 | 2 | 0 | Sociedade de crédito imobiliário |
+| 6435-2/02 | Associações de poupança e empréstimo | 11 | 1 | 0 | 0 | Associação de poupança e empréstimo |
+| 6435-2/03 | Companhias hipotecárias | 6 | 4 | 0 | 0 | Companhia hipotecária |
+| 6436-1/00 | Sociedades de crédito, financiamento e investimento - financeiras | 501 | 110 | 40 | 4 | Financeira (SCFI) |
+| 6437-9/00 | Sociedades de crédito ao microempreendedor | 68 | 18 | 14 | 0 | Sociedade de crédito ao microempreendedor |
+| 6438-7/01 | Bancos de câmbio | 11 | 5 | 0 | 0 | Banco de câmbio |
+| 6440-9/00 | Arrendamento mercantil | 231 | 17 | 30 | 0 | Arrendamento mercantil |
+| 6493-0/00 | Administração de consórcios para aquisição de bens e direitos | 1.469 | 121 | 180 | 0 | Administradora de consórcio |
+| 6612-6/01 | Corretoras de títulos e valores mobiliários | 193 | 53 | 10 | 0 | Corretora de TVM |
+| 6612-6/02 | Distribuidoras de títulos e valores mobiliários | 152 | 101 | 4 | 2 | Distribuidora de TVM |
+| 6612-6/03 | Corretoras de câmbio | 91 | 50 | 6 | 0 | Corretora de câmbio |
+| | **Total** | **4.200** | **1.389** | **319** | **6** | |
+
+**Ambíguos (fora da proposta até decisão)**
+
+| CNAE | Nome oficial | Ativas | No BCB | Novas | Novas no BCB | Observação |
+| --- | --- | --- | --- | --- | --- | --- |
+| 6619-3/99 | Outras atividades auxiliares dos serviços financeiros não especificadas anteriormente | 14.495 | 131 | 3.917 | 0 | Onde estão 86 instituições de pagamento e 36 SCDs autorizadas, entre 14 mil empresas |
+| 6499-9/99 | Outras atividades de serviços financeiros não especificadas anteriormente | 3.161 | 72 | 723 | 0 | 60 SCDs e 6 IPs autorizadas, entre 3 mil empresas |
+| 6438-7/99 | Outras instituições de intermediação não-monetária não especificadas anteriormente | 318 | 13 | 125 | 1 | 13 SCDs autorizadas |
+| 6613-4/00 | Administração de cartões de crédito | 702 | 24 | 63 | 0 | 24 IPs autorizadas (emissores de cartão) |
+| 6619-3/05 | Operadoras de cartões de débito | 45 | 3 | 3 | 0 | 3 autorizadas |
+| 6619-3/03 | Representações de bancos estrangeiros | 76 | 0 | 5 | 0 | Representação de banco estrangeiro; nenhuma na lista do BCB |
+| | **Total** | **18.797** | **243** | **4.836** | **1** | |
+
+**Fora:** holdings (6461-1/00, 6462-0/00, 6463-8/00), fundos e clubes de investimento (6470-1, 6499-9/01, 6499-9/02), securitização (6492-1/00), factoring (6491-3/00), correspondentes (6619-3/02), agentes de investimento (6612-6/05), bolsas e balcão (6611-8), administração de fundos (6630-4/00), seguros, capitalização, previdência e planos de saúde (65 e 6621 a 6629). Pela descrição, são atividades fiscalizadas pela CVM, pela SUSEP ou pela ANS, ou que não pedem autorização do BCB. Também fora: 6410-7/00 (o próprio Banco Central).
+
+### Conclusões
+
+- A base serve para o radar: tem CNAE, situação, data de início, UF, município, capital e natureza jurídica, e casa 100% com o BCB pela raiz do CNPJ.
+- Com a lista proposta, a lista principal é pequena: cerca de 25 empresas novas por mês e 2.811 ativas no estoque sem autorização encontrada. Cabe com folga no limite de 20 mil arquivos do Cloudflare Pages.
+- Dois terços do estoque da lista proposta não aparecem no BCB. A base não diz por quê: empresa antiga, em liquidação, autorizada mas fora da lista "em funcionamento", ou com o CNAE errado. O rótulo literal "sem autorização encontrada na coleta de [data]" continua correto, mas a lista fica mais útil se mostrar só empresas abertas recentemente. A janela é uma decisão em aberto.
+- Instituições de pagamento e SCDs quase não aparecem na lista proposta, porque usam CNAEs genéricos. Incluir os ambíguos multiplicaria a lista por 15, com cerca de 390 novas por mês, e a maioria seria de empresas que não são instituições financeiras. É outra decisão em aberto.
+- Para as fichas: o identificador de sócio permite contar sócios pessoa física sem ler o nome; isso pede baixar o arquivo de sócios (0,70 GB) na coleta.
 
 ## Cuidados para a coleta
 
