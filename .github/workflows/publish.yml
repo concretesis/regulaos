@@ -17,8 +17,8 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     # Most days take a few minutes; the day a new Receita base comes out, the radar downloads
-    # about 7.5 GB (around 20 minutes in the test) and reads it.
-    timeout-minutes: 90
+    # about 7.5 GB and reads it: 71 minutes in the first run on GitHub (57 of them downloading).
+    timeout-minutes: 180
     env:
       # Repository variables (Settings > Secrets and variables > Actions > Variables).
       SITE_URL: ${{ vars.SITE_URL }}
