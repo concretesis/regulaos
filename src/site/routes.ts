@@ -4,7 +4,7 @@ import type { MainPage, SitemapEntry } from "./discovery.ts";
 import { formatCount, formatMonth, normDescription, normPath, officialTitle } from "./format.ts";
 import { GLOSSARY_UPDATED } from "./glossary.ts";
 import { bodyListings, lastChange, monthListings } from "./listings.ts";
-import { companyPath, radarView } from "./radar.ts";
+import { companyPath, formatCompetence as monthLabel, radarView } from "./radar.ts";
 import { themeInText, themesWithNorms } from "./themes.ts";
 
 export interface SitePage extends MainPage, SitemapEntry {
@@ -90,7 +90,7 @@ function radarPages({ institutions, radar }: SiteData): SitePage[] {
     {
       path: "/radar/",
       title: "Radar de empresas financeiras novas",
-      description: `${formatCount(view.mainList.length)} empresas abertas nos últimos 24 meses com CNAE de instituição autorizada pelo BCB e sem autorização encontrada na lista do BCB.`,
+      description: `As últimas empresas abertas em ${monthLabel(view.listMonth)} com CNAE de instituição autorizada pelo BCB e sem autorização encontrada na lista do BCB, e os números de ${monthLabel(view.currentMonth)}.`,
       lastmod: later(view.baseDay, bcbDay),
       main: true,
     },
@@ -104,7 +104,7 @@ function radarPages({ institutions, radar }: SiteData): SitePage[] {
     {
       path: "/radar/arquivo/",
       title: "Arquivo do radar",
-      description: "Empresas ativas dos CNAEs do radar por segmento, de qualquer data de abertura, e a lista de CNAEs.",
+      description: "Quantas empresas ativas há em cada segmento do radar e a lista de CNAEs usada no cruzamento com o BCB.",
       lastmod: view.baseDay,
       main: true,
     },
@@ -113,8 +113,8 @@ function radarPages({ institutions, radar }: SiteData): SitePage[] {
       .map(({ segment, companies }) => ({
         path: `/radar/segmentos/${segment.slug}/`,
         title: `Radar: ${segment.name}`,
-        description: `${formatCount(companies.length)} empresas ativas com CNAE de ${segment.name.toLowerCase()}.`,
-        lastmod: later(...companies.map((c) => companyDay(c.root))),
+        description: `Quantas empresas ativas há com CNAE de ${segment.name.toLowerCase()} (${formatCount(companies.length)}) e quantas estão na lista do BCB.`,
+        lastmod: later(view.baseDay, bcbDay),
         main: true,
       })),
     ...view.pages.map((company) => ({

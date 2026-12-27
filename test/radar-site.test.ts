@@ -95,8 +95,8 @@ describe("radarView", () => {
     ]);
   });
 
-  it("gives a page to every main company and to ambiguous ones only when they appear in the BCB", () => {
-    expect(view.pages.map((c) => c.root).sort()).toEqual(["11111111", "22222222", "33333333", "44444444", "66666666"]);
+  it("gives a page only to companies in the public list and to those that entered the BCB list", () => {
+    expect(view.pages.map((c) => c.root).sort()).toEqual(["44444444"]);
   });
 
   it("groups main companies by segment", () => {
@@ -108,6 +108,55 @@ describe("radarView", () => {
     const blind = radarView({ radar: radar([recent]), institutions: { ...institutions([]), institutions: null } })!;
     expect(blind.mainList).toEqual([]);
     expect(bcbStatus(blind, recent)).toEqual({ kind: "unknown" });
+  });
+});
+
+describe("public list and current month", () => {
+  const november = Array.from({ length: 35 }, (_, i) =>
+    entry({
+      cnpj: `7${String(i).padStart(7, "0")}000100`,
+      root: `7${String(i).padStart(7, "0")}`,
+      opened: `2026-11-${String((i % 28) + 1).padStart(2, "0")}`,
+      name: `NOVEMBRO ${String(i).padStart(2, "0")} FICTICIA LTDA`,
+    }),
+  );
+  const december = [
+    entry({ cnpj: "81111111000100", root: "81111111", opened: "2026-12-02", uf: "RJ", name: "DEZEMBRO A FICTICIA LTDA" }),
+    entry({ cnpj: "82222222000100", root: "82222222", opened: "2026-12-10", uf: "SP", cnae: "6421200", name: "DEZEMBRO B FICTICIA SA" }),
+    entry({ cnpj: "83333333000100", root: "83333333", opened: "2026-12-11", uf: "SP", name: "DEZEMBRO C FICTICIA LTDA" }),
+  ];
+  const listedNovember = entry({ cnpj: "84444444000100", root: "84444444", opened: "2026-11-30", name: "NOVEMBRO AUTORIZADA SA" });
+  const months = radarView({
+    radar: radar([...november, ...december, listedNovember, recent]),
+    institutions: institutions([{ cnpj: "84444444", type: "Administradora de consórcio", uf: "SP", firstSeen: "2026-12-26" }]),
+  })!;
+
+  it("shows the 30 latest openings of the month before the base, with no authorization found", () => {
+    expect(months.listMonth).toBe("2026-11");
+    expect(months.publicList).toHaveLength(30);
+    expect(months.publicList.every((c) => c.opened?.startsWith("2026-11"))).toBe(true);
+    expect(months.publicList.some((c) => c.root === "84444444")).toBe(false);
+    expect(months.publicList[0]?.opened).toBe("2026-11-28");
+    expect(months.listMonthTotal).toBe(35);
+  });
+
+  it("gives only numbers for the base month: total, by segment and by state", () => {
+    expect(months.currentMonth).toBe("2026-12");
+    expect(months.current.total).toBe(3);
+    expect(months.current.byUf).toEqual([
+      { uf: "SP", count: 2 },
+      { uf: "RJ", count: 1 },
+    ]);
+    expect(months.current.bySegment.map((s) => [s.segment.slug, s.count])).toEqual([
+      ["consorcios", 2],
+      ["bancos", 1],
+    ]);
+  });
+
+  it("gives a page to the public list only, never to base-month companies", () => {
+    const roots = new Set(months.pages.map((c) => c.root));
+    expect(roots.size).toBe(30);
+    expect(december.some((c) => roots.has(c.root))).toBe(false);
   });
 });
 

@@ -1,0 +1,78 @@
+---
+import { CONTACT_EMAIL, mailto } from "../site/contact.ts";
+import { formatCompetence } from "../site/radar.ts";
+
+/**
+ * Invitation to ask for the full, up-to-date radar list by e-mail. There is no automatic
+ * sending: the button opens an e-mail to the studio, like the other contact buttons.
+ */
+interface Props {
+  /** Base month, "AAAA-MM": the month that is shown only in numbers. */
+  currentMonth: string;
+  /** Segment name, when the invitation is on a segment page. */
+  segment?: string;
+}
+
+const { currentMonth, segment } = Astro.props;
+const month = formatCompetence(currentMonth);
+const href = mailto(
+  `RegulaOS: lista completa do radar (${month})`,
+  `Quero receber a lista completa e atualizada do radar, com as empresas de ${month}.\n${
+    segment ? `Segmento: ${segment}\n` : ""
+  }Estados ou segmentos que me interessam: `,
+);
+---
+
+<aside class="unlock" aria-labelledby="unlock-title">
+  <h2 id="unlock-title">Lista completa e atualizada</h2>
+  <p>
+    O site mostra pelo nome só as últimas empresas do mês anterior à base. As de {month} e a lista completa vão por
+    e-mail: escreva para <span class="mono">{CONTACT_EMAIL}</span> e diga quais segmentos e estados quer acompanhar.
+  </p>
+  <a class="button" href={href}>Desbloquear a lista de {month}</a>
+</aside>
+
+<style>
+  .unlock {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem 2rem;
+    padding: 1.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-panel);
+    background: var(--color-accent-soft);
+  }
+
+  h2 {
+    grid-column: 1 / -1;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  p {
+    max-width: var(--measure);
+    color: var(--color-text-secondary);
+  }
+
+  .button {
+    padding: 0.75rem 1.25rem;
+    border-radius: var(--radius);
+    background: var(--color-accent);
+    color: var(--color-accent-foreground);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 48rem) {
+    .unlock {
+      grid-template-columns: 1fr;
+    }
+
+    .button {
+      justify-self: start;
+      white-space: normal;
+    }
+  }
+</style>

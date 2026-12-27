@@ -19,8 +19,8 @@ const counts = new Map(view?.bySegment.map((s) => [s.segment.slug, s.companies.l
 ---
 
 <Base
-  title="Arquivo do radar: empresas por segmento e lista de CNAEs — RegulaOS"
-  description="Todas as empresas ativas dos CNAEs do radar, de qualquer data de abertura, por segmento, e a lista de CNAEs usada no cruzamento com o BCB."
+  title="Arquivo do radar: segmentos e lista de CNAEs — RegulaOS"
+  description="Quantas empresas ativas há em cada segmento do radar e a lista de CNAEs usada no cruzamento com o BCB."
   {path}
   noindex={!view}
   jsonLd={[breadcrumbLd(crumbs)]}
@@ -36,8 +36,8 @@ const counts = new Map(view?.bySegment.map((s) => [s.segment.slug, s.companies.l
 
     <h1>Arquivo do radar</h1>
     <p class="lead">
-      A página do radar mostra as empresas abertas nos últimos 24 meses. Aqui estão todas as ativas dos mesmos CNAEs, de
-      qualquer data de abertura, separadas por segmento. Cada segmento pode ser filtrado por estado, mês de abertura e capital.
+      Quantas empresas ativas há em cada segmento do radar, de qualquer data de abertura, e os CNAEs usados no cruzamento
+      com o BCB. A lista completa vai por e-mail, pelo botão da página do radar.
     </p>
 
     <RadarSources {radar} {institutions} />

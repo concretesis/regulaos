@@ -21,7 +21,21 @@ export interface RadarView {
   bcbByRoot: Map<string, ListedInstitution>;
   firstListedAt: string | null;
   mainList: RadarEntry[];
+  /** Month before the base month: the only month whose companies are listed by name. */
+  listMonth: string;
+  /** The latest openings of listMonth from the main list, at most PUBLIC_LIST_SIZE. */
+  publicList: RadarEntry[];
+  /** How many companies of the main list opened in listMonth, shown or not. */
+  listMonthTotal: number;
+  /** Base month: only numbers, never names. The full list is asked for by e-mail. */
+  currentMonth: string;
+  current: {
+    total: number;
+    bySegment: { segment: RadarSegment; count: number }[];
+    byUf: { uf: string; count: number }[];
+  };
   newInBcb: { institution: ListedInstitution; company: RadarEntry | null }[];
+  /** Companies with a page: the public list and the ones that entered the BCB list. */
   pages: RadarEntry[];
   bySegment: { segment: RadarSegment; companies: RadarEntry[] }[];
 }
@@ -39,6 +53,23 @@ function monthsBefore(day: string, months: number): string {
 
 const newestFirst = (a: RadarEntry, b: RadarEntry) =>
   (b.opened ?? "").localeCompare(a.opened ?? "") || a.name.localeCompare(b.name, "pt-BR");
+
+/** How many companies of the month before the base are listed by name. */
+export const PUBLIC_LIST_SIZE = 30;
+
+function previousMonth(month: string): string {
+  const [year = 0, m = 1] = month.split("-").map(Number);
+  return m === 1 ? `${year - 1}-12` : `${year}-${String(m - 1).padStart(2, "0")}`;
+}
+
+function countBy<K>(items: readonly RadarEntry[], key: (c: RadarEntry) => K | null): Map<K, number> {
+  const counts = new Map<K, number>();
+  for (const item of items) {
+    const k = key(item);
+    if (k !== null) counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  return counts;
+}
 
 export function notFoundLabel(day: string): string {
   return `sem autorização encontrada na coleta de ${formatDate(day)}`;
@@ -60,7 +91,16 @@ export function radarView({ radar, institutions }: { radar: RadarSnapshot | null
     .filter((i) => firstListedAt !== null && i.firstSeen > firstListedAt)
     .sort((a, b) => b.firstSeen.localeCompare(a.firstSeen) || a.cnpj.localeCompare(b.cnpj))
     .map((institution) => ({ institution, company: byRoot.get(institution.cnpj) ?? null }));
-  const ambiguousEvents = newInBcb.flatMap((n) => (n.company?.group === "ambiguous" ? [n.company] : []));
+  const mainList = bcbDay ? main.filter((c) => (c.opened ?? "") >= cutoff && !bcbByRoot.has(c.root)).sort(newestFirst) : [];
+  const currentMonth = radar.competence;
+  const listMonth = previousMonth(currentMonth);
+  const ofListMonth = mainList.filter((c) => c.opened?.startsWith(listMonth));
+  const publicList = ofListMonth.slice(0, PUBLIC_LIST_SIZE);
+  const ofCurrentMonth = mainList.filter((c) => c.opened?.startsWith(currentMonth));
+  const segmentCounts = countBy(ofCurrentMonth, (c) => segmentOf(c.cnae)?.slug ?? null);
+  const ufCounts = countBy(ofCurrentMonth, (c) => c.uf || null);
+  const pages = new Map<string, RadarEntry>();
+  for (const c of [...publicList, ...newInBcb.flatMap((n) => (n.company ? [n.company] : []))]) pages.set(c.cnpj, c);
 
   return {
     radar,
@@ -69,9 +109,20 @@ export function radarView({ radar, institutions }: { radar: RadarSnapshot | null
     bcbDay,
     bcbByRoot,
     firstListedAt,
-    mainList: bcbDay ? main.filter((c) => (c.opened ?? "") >= cutoff && !bcbByRoot.has(c.root)).sort(newestFirst) : [],
+    mainList,
+    listMonth,
+    publicList,
+    listMonthTotal: ofListMonth.length,
+    currentMonth,
+    current: {
+      total: ofCurrentMonth.length,
+      bySegment: RADAR_SEGMENTS.map((segment) => ({ segment, count: segmentCounts.get(segment.slug) ?? 0 }))
+        .filter((s) => s.count > 0)
+        .sort((a, b) => b.count - a.count),
+      byUf: [...ufCounts].map(([uf, count]) => ({ uf, count })).sort((a, b) => b.count - a.count || a.uf.localeCompare(b.uf)),
+    },
     newInBcb,
-    pages: [...main, ...ambiguousEvents],
+    pages: [...pages.values()],
     bySegment: RADAR_SEGMENTS.map((segment) => ({
       segment,
       companies: main.filter((c) => segmentOf(c.cnae)?.slug === segment.slug).sort(newestFirst),

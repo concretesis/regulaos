@@ -96,10 +96,10 @@ describe("sitePages", () => {
     expect(pages.some((p) => p.path.startsWith("/radar/"))).toBe(false);
   });
 
-  it("adds the radar pages, with company pages kept out of the llms.txt list", () => {
-    const company = (cnpj: string, group: "main" | "ambiguous", cnae: string): RadarCompany => ({
-      cnpj, root: cnpj.slice(0, 8), group, name: `EMPRESA ${cnpj.slice(0, 2)} FICTICIA`, cnae, secondary: [], opened: "2026-06-01",
-      statusSince: "2026-06-01", uf: "SP", city: "7107", nature: "2062", capital: null, size: "05",
+  it("adds the radar pages, with a company page only for the public list", () => {
+    const company = (cnpj: string, group: "main" | "ambiguous", cnae: string, opened = "2026-06-01"): RadarCompany => ({
+      cnpj, root: cnpj.slice(0, 8), group, name: `EMPRESA ${cnpj.slice(0, 2)} FICTICIA`, cnae, secondary: [], opened,
+      statusSince: opened, uf: "SP", city: "7107", nature: "2062", capital: null, size: "05",
       partners: { companies: [], people: 0, foreign: 0 },
     });
     const radar = buildRadarSnapshot({
@@ -111,7 +111,12 @@ describe("sitePages", () => {
           competence: "2026-12",
           filesUpdatedAt: "2026-12-13",
           data: {
-            companies: [company("11111111000191", "main", "6493000"), company("22222222000172", "ambiguous", "6619399")],
+            companies: [
+              company("11111111000191", "main", "6493000", "2026-11-20"),
+              company("22222222000172", "ambiguous", "6619399"),
+              company("33333333000153", "main", "6493000"),
+              company("44444444000134", "main", "6493000", "2026-12-05"),
+            ],
             cnaeNames: {}, natureNames: {}, cityNames: {},
           },
         },

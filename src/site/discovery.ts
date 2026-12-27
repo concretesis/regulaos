@@ -66,7 +66,7 @@ export function renderLlms({
     .join(", ");
   const period = first && last ? ` de ${formatDate(first)} a ${formatDate(last)}` : "";
   const radarLine = radar?.competence
-    ? `\n- Radar de empresas: empresas ativas com CNAE de instituição que funciona com autorização do BCB, da base pública do CNPJ da Receita Federal (base de ${formatCompetence(radar.competence)}, mensal), cruzadas pelo CNPJ com a lista de instituições em funcionamento do BCB (diária). Sem empresário individual ou MEI. Sócios pessoa física aparecem só como número. "Sem autorização encontrada na coleta de [data]" quer dizer que o CNPJ não estava na lista do BCB naquele dia, nada além disso.`
+    ? `\n- Radar de empresas: empresas ativas com CNAE de instituição que funciona com autorização do BCB, da base pública do CNPJ da Receita Federal (base de ${formatCompetence(radar.competence)}, mensal), cruzadas pelo CNPJ com a lista de instituições em funcionamento do BCB (diária). Sem empresário individual ou MEI. Sócios pessoa física aparecem só como número. "Sem autorização encontrada na coleta de [data]" quer dizer que o CNPJ não estava na lista do BCB naquele dia, nada além disso. O site mostra pelo nome só as últimas empresas abertas no mês anterior ao da base; do mês da base, só números. A lista completa é pedida por e-mail.`
     : "";
 
   return `# RegulaOS

@@ -4,7 +4,7 @@ import type { RadarEntry } from "../collect/radar.ts";
 import { formatDate } from "../site/format.ts";
 import { bcbStatus, companyPath, formatCapital, formatCnpj, isNewInBase, type RadarView } from "../site/radar.ts";
 
-/** Companies of the radar, one row each. Rows carry data-* attributes for RadarFilters. */
+/** Companies of the radar, one row each. */
 interface Props {
   companies: readonly RadarEntry[];
   view: RadarView;

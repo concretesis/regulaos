@@ -47,10 +47,21 @@ jobs:
       # normas.json is a permanent archive. Only a real 404 (the site has a 404 page) means
       # "nothing published yet"; any other failure stops the run, so a network problem can
       # never publish an empty archive over the old one.
+      # The radar base (data/radar.json, with every company of the Receita base) is not published
+      # on the site: only part of it is shown. It is kept in the GitHub Actions cache between runs,
+      # so the Receita is downloaded only when a new monthly base is out.
+      - name: Restore radar base (cache)
+        id: radar-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/radar.json
+          key: radar-${{ github.run_id }}
+          restore-keys: radar-
+
       - name: Download last published data
         run: |
           mkdir -p data
-          for file in normas.json instituicoes.json radar.json; do
+          for file in normas.json instituicoes.json; do
             code=$(curl -sS --retry 3 --retry-delay 5 --max-time 60 -o "data/$file" -w '%{http_code}' "$SITE_URL/data/$file") || true
             if [ "$code" = "200" ] && node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "data/$file" 2>/dev/null; then
               echo "data/$file: versão publicada baixada"
@@ -63,6 +74,17 @@ jobs:
               exit 1
             fi
           done
+          # Until 27/12/2026 the radar base was published at /data/radar.json. On a cache miss, take
+          # it from there while it still exists; once the site stops serving it, this returns 404.
+          if [ ! -f data/radar.json ]; then
+            code=$(curl -sS --retry 3 --retry-delay 5 --max-time 120 -o data/radar.json -w '%{http_code}' "$SITE_URL/data/radar.json") || true
+            if [ "$code" = "200" ] && node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' data/radar.json 2>/dev/null; then
+              echo "data/radar.json: base anterior baixada do site"
+            else
+              rm -f data/radar.json
+              echo "::notice::data/radar.json: não está no cache; o radar baixa a base da Receita de novo"
+            fi
+          fi
 
       - name: Collect
         run: npm run collect
@@ -71,6 +93,13 @@ jobs:
       # fails the run: on error it keeps the last good base and the site shows a warning.
       - name: Collect radar (Receita, monthly)
         run: npm run collect:radar
+
+      - name: Save radar base (cache)
+        if: hashFiles('data/radar.json') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/radar.json
+          key: radar-${{ hashFiles('data/radar.json') }}
 
       - name: Build
         run: npm run build

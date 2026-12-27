@@ -1,13 +1,12 @@
 ---
 import CompanyTable from "../../components/CompanyTable.astro";
-import RadarFilters from "../../components/RadarFilters.astro";
 import RadarSources from "../../components/RadarSources.astro";
+import RadarUnlock from "../../components/RadarUnlock.astro";
 import Base from "../../layouts/Base.astro";
-import { MAIN_CNAES, MAIN_LIST_MONTHS } from "../../collect/radar-cnaes.ts";
-import { CONTACT_EMAIL, mailto } from "../../site/contact.ts";
+import { MAIN_CNAES } from "../../collect/radar-cnaes.ts";
 import { loadSiteData } from "../../site/data.ts";
 import { formatCount, formatDate } from "../../site/format.ts";
-import { companyPath, notFoundLabel, radarView } from "../../site/radar.ts";
+import { formatCompetence, notFoundLabel, PUBLIC_LIST_SIZE, radarView } from "../../site/radar.ts";
 import { breadcrumbLd } from "../../site/structured.ts";
 
 const { radar, institutions } = loadSiteData();
@@ -16,9 +15,11 @@ const crumbs = [
   { name: "Início", path: "/" },
   { name: "Radar", path: "/radar/" },
 ];
-const example = view?.mainList[0] ?? view?.pages[0];
+const listLabel = view ? formatCompetence(view.listMonth) : "";
+const currentLabel = view ? formatCompetence(view.currentMonth) : "";
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const description =
-  "Empresas abertas nos últimos 24 meses com atividade de instituição autorizada pelo Banco Central, cruzadas com a lista do BCB. Fonte: Receita Federal e BCB.";
+  "Empresas abertas no último mês com atividade de instituição autorizada pelo Banco Central, cruzadas com a lista do BCB. Fonte: Receita Federal e BCB.";
 ---
 
 <Base title="Radar de empresas financeiras novas — RegulaOS" {description} path="/radar/" noindex={!view} jsonLd={[breadcrumbLd(crumbs)]}>
@@ -33,9 +34,9 @@ const description =
     <h1>Radar de empresas financeiras novas</h1>
     <div class="lead">
       <p>
-        Empresas abertas nos últimos {MAIN_LIST_MONTHS} meses cuja atividade principal (CNAE) é de instituição que funciona
-        com autorização do Banco Central, cruzadas pelo CNPJ com a lista de instituições em funcionamento do BCB. Feito
-        para consultorias e escritórios que acompanham instituições novas.
+        Empresas recém-abertas cuja atividade principal (CNAE) é de instituição que funciona com autorização do Banco
+        Central, cruzadas pelo CNPJ com a lista de instituições em funcionamento do BCB. Feito para consultorias e
+        escritórios que acompanham instituições novas.
       </p>
       <p>
         O radar mostra o que as duas fontes publicam. Não diz se uma empresa precisa de autorização, nem dá parecer
@@ -52,10 +53,10 @@ const description =
         <>
           <div class="numbers">
             <div class="panel stat">
-              <p class="figure mono">{formatCount(view.mainList.length)}</p>
+              <p class="figure mono">{formatCount(view.current.total)}</p>
               <p>
-                {view.bcbDay ? notFoundLabel(view.bcbDay) : "lista do BCB indisponível"}, abertas desde{" "}
-                <span class="mono">{formatDate(view.cutoff)}</span>
+                abertas em {currentLabel} (base até <span class="mono">{formatDate(view.baseDay)}</span>),{" "}
+                {view.bcbDay ? notFoundLabel(view.bcbDay) : "lista do BCB indisponível"}. Só em números.
               </p>
             </div>
             <div class="panel stat">
@@ -67,12 +68,43 @@ const description =
               </p>
             </div>
             <div class="panel stat">
-              <p class="figure mono">{formatCount(view.pages.length)}</p>
+              <p class="figure mono">{formatCount(view.mainList.length)}</p>
               <p>
-                empresas com ficha, de todas as datas de abertura. <a href="/radar/arquivo/">Arquivo e segmentos</a>
+                abertas desde <span class="mono">{formatDate(view.cutoff)}</span> nos mesmos CNAEs, sem autorização encontrada.{" "}
+                <a href="/radar/arquivo/">Segmentos e CNAEs</a>
               </p>
             </div>
           </div>
+
+          <section class="current panel" aria-labelledby="mes-atual">
+            <h2 id="mes-atual">{capitalize(currentLabel)}, em números</h2>
+            {
+              view.current.total === 0 ? (
+                <p class="empty">Nenhuma empresa aberta em {currentLabel} até a data da base.</p>
+              ) : (
+                <div class="breakdown">
+                  <div>
+                    <h3>Por segmento</h3>
+                    <ul>
+                      {view.current.bySegment.map((s) => (
+                        <li><span>{s.segment.name}</span><span class="mono">{formatCount(s.count)}</span></li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <h3>Por estado</h3>
+                    <ul class="ufs">
+                      {view.current.byUf.map((u) => (
+                        <li><span>{u.uf === "EX" ? "Exterior" : u.uf}</span><span class="mono">{formatCount(u.count)}</span></li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              )
+            }
+          </section>
+
+          <RadarUnlock currentMonth={view.currentMonth} />
 
           <details class="rules panel">
             <summary>Como a lista é feita</summary>
@@ -83,12 +115,16 @@ const description =
                 descrição oficial do CNAE. <a href="/radar/arquivo/#cnaes">Lista dos CNAEs</a>.
               </li>
               <li>Ficam fora empresário individual, MEI e pessoa física, porque o nome empresarial costuma ser o nome da pessoa.</li>
-              <li>Sem capital mínimo: o capital aparece em cada linha e pode ser filtrado.</li>
+              <li>Sem capital mínimo: o capital aparece em cada linha.</li>
               <li>
                 Cruzamento pela raiz do CNPJ com a lista de instituições em funcionamento do BCB, lida todo dia por volta das 7h
                 de Brasília. Uma empresa sem correspondência aparece como "{view.bcbDay ? notFoundLabel(view.bcbDay) : "sem autorização encontrada na coleta de [data]"}".
                 Isso não quer dizer que ela opere sem autorização: pode estar em processo, ter outra atividade ou outro
                 registro.
+              </li>
+              <li>
+                No site aparecem pelo nome as {PUBLIC_LIST_SIZE} últimas empresas abertas no mês anterior ao da base. Do mês da
+                base, só os números. A lista completa vai por e-mail.
               </li>
               <li>
                 CNAEs genéricos, como 6619-3/99 e 6499-9/99, ficam fora desta lista: neles há milhares de empresas que não são
@@ -99,38 +135,28 @@ const description =
           </details>
 
           <section class="list" aria-labelledby="lista">
-            <h2 id="lista">Abertas nos últimos {MAIN_LIST_MONTHS} meses, sem autorização encontrada</h2>
+            <h2 id="lista">
+              {view.publicList.length === PUBLIC_LIST_SIZE ? `As ${PUBLIC_LIST_SIZE} últimas abertas` : "Abertas"} em {listLabel}, sem
+              autorização encontrada
+            </h2>
             {
-              view.mainList.length === 0 ? (
+              view.publicList.length === 0 ? (
                 <p class="empty">
-                  {view.bcbDay ? "Nenhuma empresa nesta situação." : "A lista do BCB não está disponível, então o cruzamento não foi feito."}
+                  {view.bcbDay ? `Nenhuma empresa nesta situação em ${listLabel}.` : "A lista do BCB não está disponível, então o cruzamento não foi feito."}
                 </p>
               ) : (
-                <div>
-                  <RadarFilters companies={view.mainList} />
-                  <CompanyTable companies={view.mainList} {view} caption="Empresas abertas nos últimos 24 meses sem autorização encontrada no BCB" />
-                </div>
+                <>
+                  <p class="shown">
+                    Mostrando {formatCount(view.publicList.length)} de {formatCount(view.listMonthTotal)} empresas abertas em {listLabel}.
+                  </p>
+                  <CompanyTable companies={view.publicList} {view} caption={`Últimas empresas abertas em ${listLabel} sem autorização encontrada no BCB`} />
+                </>
               )
             }
-            {example && (
-              <p class="example">
-                Exemplo de ficha com dados reais: <a href={companyPath(example)}>{example.name}</a>.
-              </p>
-            )}
           </section>
         </>
       )
     }
-
-    <section class="panel follow" aria-labelledby="acompanhar">
-      <h2 id="acompanhar">Receber o radar por e-mail</h2>
-      <p>
-        O envio automático ainda não existe. Se o radar mensal serviria para você, escreva para{" "}
-        <span class="mono">{CONTACT_EMAIL}</span> e diga quais segmentos e estados quer acompanhar.
-      </p>
-      <a class="button" href={mailto("Quero receber o radar mensal do RegulaOS")}>Quero receber o radar mensal</a>
-      <p class="export">Exportar a lista em CSV está desligado nesta versão.</p>
-    </section>
   </div>
 </Base>
 
@@ -197,30 +223,48 @@ const description =
     color: var(--color-text-secondary);
   }
 
-  .empty,
-  .example {
-    margin-top: 1rem;
+  .current h3 {
     color: var(--color-text-secondary);
-  }
-
-  .follow p {
-    max-width: var(--measure);
-    margin-top: 0.75rem;
-    color: var(--color-text-secondary);
-  }
-
-  .button {
-    display: inline-block;
-    margin-top: 1rem;
-    padding: 0.75rem 1.25rem;
-    border-radius: var(--radius);
-    background: var(--color-accent);
-    color: var(--color-accent-foreground);
+    font-size: 0.9375rem;
     font-weight: 600;
-    text-decoration: none;
   }
 
-  .export {
-    font-size: 0.875rem;
+  .breakdown {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1.5rem 2.5rem;
+    margin-top: 1rem;
   }
+
+  .breakdown ul {
+    display: grid;
+    gap: 0.375rem;
+    margin-top: 0.5rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .breakdown li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.375rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .breakdown .ufs {
+    grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+    column-gap: 1.5rem;
+  }
+
+  .shown {
+    margin-block: 0.75rem;
+    color: var(--color-text-secondary);
+  }
+
+  .empty {
+    margin-top: 1rem;
+    color: var(--color-text-secondary);
+  }
+
 </style>

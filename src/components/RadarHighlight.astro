@@ -16,7 +16,9 @@ interface Props {
 
 const { view, institutions } = Astro.props;
 const { radar } = view;
-const latest = view.mainList.slice(0, 3);
+const latest = view.publicList.slice(0, 3);
+const listLabel = formatCompetence(view.listMonth);
+const currentLabel = formatCompetence(view.currentMonth);
 const months = openingsByMonth(view);
 
 const W = 360;
@@ -89,7 +91,7 @@ const peak = months.reduce<{ month: string; count: number } | null>((best, m) =>
   </figure>
 
   <div class="latest">
-    <h3>Abertas mais recentemente</h3>
+    <h3>Últimas abertas em {listLabel}</h3>
     <ol>
       {
         latest.map((c) => (
@@ -103,6 +105,10 @@ const peak = months.reduce<{ month: string; count: number } | null>((best, m) =>
         ))
       }
     </ol>
+    <p class="locked">
+      <span class="mono">{formatCount(view.current.total)}</span> abertas em {currentLabel}, só em números.{" "}
+      <a href="/radar/#unlock-title">Desbloquear a lista</a>
+    </p>
     {
       view.newInBcb.length > 0 && (
         <a class="entries" href="/radar/novas-no-bcb/">
@@ -239,6 +245,14 @@ const peak = months.reduce<{ month: string; count: number } | null>((best, m) =>
   .meta {
     color: var(--color-text-muted);
     font-size: 0.8125rem;
+  }
+
+  .locked {
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text-secondary);
+    font-size: 0.9375rem;
   }
 
   .entries {

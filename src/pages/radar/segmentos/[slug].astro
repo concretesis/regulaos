@@ -1,12 +1,12 @@
 ---
 import CompanyTable from "../../../components/CompanyTable.astro";
-import RadarFilters from "../../../components/RadarFilters.astro";
 import RadarSources from "../../../components/RadarSources.astro";
+import RadarUnlock from "../../../components/RadarUnlock.astro";
 import Base from "../../../layouts/Base.astro";
 import { cnaeLabel, MAIN_CNAES, type RadarSegment } from "../../../collect/radar-cnaes.ts";
 import { loadSiteData } from "../../../site/data.ts";
-import { formatCount } from "../../../site/format.ts";
-import { radarView } from "../../../site/radar.ts";
+import { formatCount, formatDate } from "../../../site/format.ts";
+import { formatCompetence, radarView } from "../../../site/radar.ts";
 import { breadcrumbLd } from "../../../site/structured.ts";
 
 export function getStaticPaths() {
@@ -32,11 +32,17 @@ const crumbs = [
   { name: segment.name, path },
 ];
 const listed = companies.filter((c) => view.bcbByRoot.has(c.root)).length;
+const inSegment = (c: { cnae: string }) => cnaes.some((x) => x.code === c.cnae);
+const recentCount = view.mainList.filter(inSegment).length;
+const currentCount = view.current.bySegment.find((s) => s.segment.slug === segment.slug)?.count ?? 0;
+const shown = view.publicList.filter(inSegment);
+const listLabel = formatCompetence(view.listMonth);
+const currentLabel = formatCompetence(view.currentMonth);
 ---
 
 <Base
   title={`${segment.name}: empresas ativas na Receita e no BCB — RegulaOS`}
-  description={`${formatCount(companies.length)} empresas ativas com CNAE de ${segment.name.toLowerCase()}, de todas as datas de abertura, com a situação na lista de instituições do BCB.`}
+  description={`Quantas empresas ativas há com CNAE de ${segment.name.toLowerCase()} (${formatCount(companies.length)}), quantas estão na lista do BCB e quantas abriram em ${currentLabel}.`}
   {path}
   jsonLd={[breadcrumbLd(crumbs)]}
 >
@@ -51,7 +57,7 @@ const listed = companies.filter((c) => view.bcbByRoot.has(c.root)).length;
     <h1>{segment.name}</h1>
     <div class="lead">
       <p>
-        {formatCount(companies.length)} empresas ativas (matriz) com atividade principal em {cnaes.length === 1 ? "um CNAE" : `${cnaes.length} CNAEs`}
+        {formatCount(companies.length)} empresas ativas (matriz) com atividade principal em {cnaes.length === 1 ? "um CNAE" : `${cnaes.length} CNAEs`}{" "}
         deste segmento, de todas as datas de abertura. {formatCount(listed)} estão na lista de instituições em funcionamento do BCB.
       </p>
       <ul class="cnaes">
@@ -61,10 +67,21 @@ const listed = companies.filter((c) => view.bcbByRoot.has(c.root)).length;
 
     <RadarSources {radar} {institutions} />
 
-    <div>
-      <RadarFilters {companies} segment={false} />
-      <CompanyTable {companies} {view} caption={`Empresas do segmento ${segment.name}`} />
-    </div>
+    <ul class="numbers">
+      <li class="panel"><span class="figure mono">{formatCount(recentCount)}</span> abertas desde <span class="mono">{formatDate(view.cutoff)}</span>, sem autorização encontrada</li>
+      <li class="panel"><span class="figure mono">{formatCount(currentCount)}</span> abertas em {currentLabel}, sem autorização encontrada</li>
+    </ul>
+    <section aria-labelledby="lista">
+      <h2 id="lista">Abertas em {listLabel} que aparecem no radar</h2>
+      {
+        shown.length === 0 ? (
+          <p class="empty">Nenhuma empresa deste segmento entre as últimas abertas em {listLabel} que o site mostra.</p>
+        ) : (
+          <CompanyTable companies={shown} {view} caption={`Empresas de ${segment.name} abertas em ${listLabel}`} />
+        )
+      }
+    </section>
+    <RadarUnlock currentMonth={view.currentMonth} segment={segment.name} />
   </div>
 </Base>
 
@@ -86,6 +103,34 @@ const listed = companies.filter((c) => view.bcbByRoot.has(c.root)).length;
 
   .lead {
     max-width: var(--measure);
+    color: var(--color-text-secondary);
+  }
+
+  h2 {
+    margin-bottom: 0.75rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+
+  .numbers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 1rem;
+    padding: 0;
+    list-style: none;
+    color: var(--color-text-secondary);
+  }
+
+  .figure {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--color-accent);
+    font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  .empty {
     color: var(--color-text-secondary);
   }
 
