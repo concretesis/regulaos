@@ -1,0 +1,277 @@
+---
+import type { InstitutionsSnapshot } from "../collect/institutions.ts";
+import { segmentOf } from "../collect/radar-cnaes.ts";
+import { formatCount, formatDate, shortMonth } from "../site/format.ts";
+import { cityLabel, companyPath, formatCompetence, notFoundLabel, openingsByMonth, type RadarView } from "../site/radar.ts";
+import SourceLine from "./SourceLine.astro";
+
+/**
+ * Radar card on the home page: the size of the main list, openings by month and the latest
+ * companies. Only says what the two sources publish; never that a company needs authorization.
+ */
+interface Props {
+  view: RadarView;
+  institutions: InstitutionsSnapshot;
+}
+
+const { view, institutions } = Astro.props;
+const { radar } = view;
+const latest = view.mainList.slice(0, 3);
+const months = openingsByMonth(view);
+
+const W = 360;
+const H = 120;
+const TOP = 8;
+const BOTTOM = 20;
+const plot = H - TOP - BOTTOM;
+const slot = W / Math.max(1, months.length);
+const barWidth = Math.max(3, slot * 0.62);
+const max = Math.max(1, ...months.map((m) => m.count));
+const firstJanuary = months.findIndex((m) => m.month.endsWith("-01"));
+const bars = months.map((m, i) => {
+  const h = m.count === 0 ? 0 : Math.max(2, (m.count / max) * plot);
+  const x = i * slot + (slot - barWidth) / 2;
+  // A year label on each January, and on the first bar only when the next January is far enough.
+  const labelled = m.month.endsWith("-01") || (i === 0 && (firstJanuary === -1 || firstJanuary >= 4));
+  return { ...m, x, y: TOP + plot - h, h, label: labelled ? m.month.slice(0, 4) : null };
+});
+const monthName = (month: string) => `${shortMonth(`${month}-01`)}/${month.slice(0, 4)}`;
+const peak = months.reduce<{ month: string; count: number } | null>((best, m) => (m.count > (best?.count ?? 0) ? m : best), null);
+---
+
+<section class="radar-card" aria-labelledby="radar-card-title">
+  <div class="lead">
+    <h2 id="radar-card-title">Radar de empresas financeiras novas</h2>
+    <p class="figure">{formatCount(view.mainList.length)}</p>
+    <p class="label">
+      empresas abertas desde <span class="mono">{formatDate(view.cutoff)}</span> com atividade de instituição que funciona
+      com autorização do BCB, {view.bcbDay ? notFoundLabel(view.bcbDay) : "lista do BCB indisponível"}
+    </p>
+    <a class="go" href="/radar/">Abrir o radar</a>
+  </div>
+
+  <figure class="chart">
+    <figcaption>
+      Por mês de abertura
+      {peak && <span class="peak">Mais aberturas em {monthName(peak.month)}: <span class="mono">{formatCount(peak.count)}</span></span>}
+    </figcaption>
+    <svg viewBox={`0 0 ${W} ${H}`} role="presentation" aria-hidden="true" focusable="false">
+      <line class="axis" x1="0" x2={W} y1={TOP + plot + 0.5} y2={TOP + plot + 0.5}></line>
+      {
+        bars.map((b) => (
+          <g>
+            {b.h > 0 && <rect x={b.x} y={b.y} width={barWidth} height={b.h} rx="1" />}
+            {b.label && (
+              <text x={b.x} y={H - 4}>
+                {b.label}
+              </text>
+            )}
+          </g>
+        ))
+      }
+    </svg>
+    <table class="visually-hidden">
+      <caption>Empresas da lista do radar por mês de abertura</caption>
+      <thead>
+        <tr><th scope="col">Mês</th><th scope="col">Empresas</th></tr>
+      </thead>
+      <tbody>
+        {
+          months.map((m) => (
+            <tr>
+              <th scope="row">{monthName(m.month)}</th>
+              <td>{m.count}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </figure>
+
+  <div class="latest">
+    <h3>Abertas mais recentemente</h3>
+    <ol>
+      {
+        latest.map((c) => (
+          <li>
+            <a href={companyPath(c)}>{c.name}</a>
+            <span class="meta">
+              {segmentOf(c.cnae)?.name ?? "atividade não classificada"}, {cityLabel(radar, c)}, aberta em{" "}
+              <span class="mono">{c.opened ? formatDate(c.opened) : "data não informada"}</span>
+            </span>
+          </li>
+        ))
+      }
+    </ol>
+    {
+      view.newInBcb.length > 0 && (
+        <a class="entries" href="/radar/novas-no-bcb/">
+          {formatCount(view.newInBcb.length)} {view.newInBcb.length === 1 ? "CNPJ entrou" : "CNPJs entraram"} na lista do BCB
+          desde <span class="mono">{view.firstListedAt ? formatDate(view.firstListedAt) : ""}</span>
+        </a>
+      )
+    }
+  </div>
+
+  <div class="sources">
+    <SourceLine name={radar.source.name} status={radar.source} />
+    {radar.competence && <p>Base de {formatCompetence(radar.competence)}. A Receita publica uma base por mês.</p>}
+    <SourceLine name={institutions.source.name} status={institutions.source} />
+  </div>
+</section>
+
+<style>
+  .radar-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 1.5rem 2rem;
+    padding: 1.5rem;
+    border: 1px solid var(--color-border);
+    border-left: 4px solid var(--color-accent);
+    border-radius: var(--radius-panel);
+    background: var(--color-surface);
+  }
+
+  h2 {
+    color: var(--color-accent);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .lead {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .figure {
+    margin-top: 0.5rem;
+    color: var(--color-text);
+    font-size: clamp(3rem, 2.2rem + 3vw, 4.5rem);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+  }
+
+  .label {
+    max-width: 34ch;
+    color: var(--color-text-secondary);
+    font-size: 0.9375rem;
+  }
+
+  .go {
+    align-self: flex-start;
+    margin-top: auto;
+    padding: 0.5rem 0.875rem;
+    border-radius: var(--radius);
+    background: var(--color-accent);
+    color: var(--color-accent-foreground);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .go:hover {
+    background: color-mix(in srgb, var(--color-accent) 85%, var(--color-text));
+  }
+
+  .chart {
+    margin: 0;
+  }
+
+  .peak {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+
+  figcaption,
+  h3 {
+    color: var(--color-text);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-top: 1rem;
+    overflow: visible;
+  }
+
+  .axis {
+    stroke: var(--color-border-strong);
+    stroke-width: 1;
+  }
+
+  rect {
+    fill: var(--color-accent);
+  }
+
+  text {
+    fill: var(--color-text-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+
+  ol {
+    display: grid;
+    gap: 0.875rem;
+    margin-top: 0.75rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    gap: 0.125rem;
+  }
+
+  li a {
+    color: var(--color-text);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .meta {
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+  }
+
+  .entries {
+    display: inline-block;
+    margin-top: 1rem;
+    font-size: 0.9375rem;
+  }
+
+  .sources {
+    grid-column: 1 / -1;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+  }
+
+  .sources > :global(* + *) {
+    margin-top: 0.375rem;
+  }
+
+  @media (max-width: 60rem) {
+    .radar-card {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .lead {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .radar-card {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

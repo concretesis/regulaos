@@ -79,7 +79,7 @@ Node 24 ou mais novo: o Node executa os arquivos `.ts` direto, sem etapa de buil
 - `src/site/timeline.ts`: linha do tempo da norma, só com dados coletados (data, normas que a alteram ou citam pela ementa, conferência da situação).
 - `src/site/glossary.ts` e `src/pages/glossario.astro`: glossário para leigos. Só termos que aparecem no site, cada um com a fonte oficial da definição; as etiquetas de situação e os temas precisam ter verbete (os testes conferem).
 - `src/layouts/Base.astro`: cabeçalho, rodapé, canonical, Open Graph, Twitter Card e JSON-LD de todas as páginas.
-- `src/pages/index.astro` e `src/components/`: a home em painéis (números da coleta, alerta, gráficos em SVG gerados no build, destaque, normas em cartões com filtro por segmento, instituições, contato). A tabela completa fica em `/arquivo/` (`NormTable.astro`).
+- `src/pages/index.astro` e `src/components/`: a home em painéis (números da coleta, card do radar com o tamanho da lista, as aberturas por mês e as três empresas mais recentes, alerta, gráficos em SVG gerados no build, destaque, normas em cartões com filtro por segmento, instituições, contato). A tabela completa fica em `/arquivo/` (`NormTable.astro`).
 - `src/pages/normas/[id].astro`, `src/pages/[body].astro`, `src/pages/temas/` e `src/pages/arquivo/`: páginas por norma, por órgão, por tema e por mês.
 - `src/pages/404.astro`: página 404 de verdade. Sem ela, o Cloudflare Pages devolve a home com código 200 para qualquer endereço.
 - `src/pages/robots.txt.ts`, `sitemap.xml.ts` e `llms.txt.ts`: os arquivos de descoberta, gerados no build.

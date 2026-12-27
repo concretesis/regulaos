@@ -5,6 +5,7 @@ import ContactSection from "../components/ContactSection.astro";
 import FeaturedNorm from "../components/FeaturedNorm.astro";
 import InstitutionsSection from "../components/InstitutionsSection.astro";
 import NormsSection from "../components/NormsSection.astro";
+import RadarHighlight from "../components/RadarHighlight.astro";
 import SourceLine from "../components/SourceLine.astro";
 import ThemeBars from "../components/ThemeBars.astro";
 import WeeklyChart from "../components/WeeklyChart.astro";
@@ -13,10 +14,12 @@ import { toSaoPauloDate } from "../collect/dates.ts";
 import { recentNorms } from "../collect/snapshot.ts";
 import { featuredNorm, headline, themeBars, weeklyCounts } from "../site/dashboard.ts";
 import { loadSiteData } from "../site/data.ts";
+import { radarView } from "../site/radar.ts";
 import { formatCount, formatDate } from "../site/format.ts";
 import { datasetLd, organizationLd, websiteLd } from "../site/structured.ts";
 
-const { norms, institutions } = loadSiteData();
+const { norms, institutions, radar } = loadSiteData();
+const radarCard = radarView({ radar, institutions });
 const title = "RegulaOS: normas recentes do BCB, do CMN e da CVM";
 const description =
   "Normas recentes do BCB, do CMN e da CVM e a contagem das instituições em funcionamento, com a fonte e a data de cada coleta.";
@@ -78,6 +81,8 @@ const featured = featuredNorm(recent, today);
         <p class="note">Prazos de adaptação e datas de vigência ainda não são coletados, por isso não aparecem aqui.</p>
       </div>
     </section>
+
+    {radarCard && <RadarHighlight view={radarCard} {institutions} />}
 
     <AlertBlock />
 

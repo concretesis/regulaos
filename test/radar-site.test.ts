@@ -8,6 +8,7 @@ import {
   formatCnpj,
   isNewInBase,
   notFoundLabel,
+  openingsByMonth,
   radarView,
 } from "../src/site/radar.ts";
 
@@ -107,6 +108,17 @@ describe("radarView", () => {
     const blind = radarView({ radar: radar([recent]), institutions: { ...institutions([]), institutions: null } })!;
     expect(blind.mainList).toEqual([]);
     expect(bcbStatus(blind, recent)).toEqual({ kind: "unknown" });
+  });
+});
+
+describe("openingsByMonth", () => {
+  it("counts the main list by opening month, from the cutoff month to the base month, with empty months", () => {
+    const months = openingsByMonth(view);
+    expect(months).toHaveLength(25);
+    expect(months[0]).toEqual({ month: "2024-12", count: 1 });
+    expect(months.at(-1)).toEqual({ month: "2026-12", count: 0 });
+    expect(months.find((m) => m.month === "2026-03")?.count).toBe(1);
+    expect(months.reduce((sum, m) => sum + m.count, 0)).toBe(view.mainList.length);
   });
 });
 

@@ -79,6 +79,29 @@ export function radarView({ radar, institutions }: { radar: RadarSnapshot | null
   };
 }
 
+/**
+ * Main list by opening month, from the cutoff month to the base month (or a later opening month,
+ * if the base has one), with empty months kept so the bars line up with the calendar.
+ */
+export function openingsByMonth(view: RadarView): { month: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const c of view.mainList) {
+    const month = (c.opened ?? "").slice(0, 7);
+    if (month) counts.set(month, (counts.get(month) ?? 0) + 1);
+  }
+  const end = [view.baseDay.slice(0, 7), ...counts.keys()].sort().at(-1) ?? view.baseDay.slice(0, 7);
+  const months: { month: string; count: number }[] = [];
+  for (let month = view.cutoff.slice(0, 7); month <= end; month = nextMonth(month)) {
+    months.push({ month, count: counts.get(month) ?? 0 });
+  }
+  return months;
+}
+
+function nextMonth(month: string): string {
+  const [year = 0, m = 1] = month.split("-").map(Number);
+  return m === 12 ? `${year + 1}-01` : `${year}-${String(m + 1).padStart(2, "0")}`;
+}
+
 export function bcbStatus(view: RadarView, company: RadarEntry): BcbStatus {
   if (!view.bcbDay) return { kind: "unknown" };
   const listed = view.bcbByRoot.get(company.root);
