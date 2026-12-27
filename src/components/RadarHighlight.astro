@@ -3,6 +3,7 @@ import type { InstitutionsSnapshot } from "../collect/institutions.ts";
 import { segmentOf } from "../collect/radar-cnaes.ts";
 import { formatCount, formatDate, shortMonth } from "../site/format.ts";
 import { cityLabel, companyPath, formatCompetence, notFoundLabel, openingsByMonth, type RadarView } from "../site/radar.ts";
+import { splitBySignal } from "../site/signal.ts";
 import SourceLine from "./SourceLine.astro";
 
 /**
@@ -16,7 +17,8 @@ interface Props {
 
 const { view, institutions } = Astro.props;
 const { radar } = view;
-const latest = view.publicList.slice(0, 3);
+const bySignal = splitBySignal(view.publicList);
+const latest = [...bySignal.strong, ...bySignal.weak].slice(0, 3);
 const listLabel = formatCompetence(view.listMonth);
 const currentLabel = formatCompetence(view.currentMonth);
 const months = openingsByMonth(view);
@@ -72,26 +74,28 @@ const peak = months.reduce<{ month: string; count: number } | null>((best, m) =>
         ))
       }
     </svg>
-    <table class="visually-hidden">
-      <caption>Empresas da lista do radar por mês de abertura</caption>
-      <thead>
-        <tr><th scope="col">Mês</th><th scope="col">Empresas</th></tr>
-      </thead>
-      <tbody>
-        {
-          months.map((m) => (
-            <tr>
-              <th scope="row">{monthName(m.month)}</th>
-              <td>{m.count}</td>
-            </tr>
-          ))
-        }
-      </tbody>
-    </table>
+    <div class="visually-hidden">
+      <table>
+        <caption>Empresas da lista do radar por mês de abertura</caption>
+        <thead>
+          <tr><th scope="col">Mês</th><th scope="col">Empresas</th></tr>
+        </thead>
+        <tbody>
+          {
+            months.map((m) => (
+              <tr>
+                <th scope="row">{monthName(m.month)}</th>
+                <td>{m.count}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
   </figure>
 
   <div class="latest">
-    <h3>Últimas abertas em {listLabel}</h3>
+    <h3>{latest.length > 0 && bySignal.strong.length >= latest.length ? `Últimas abertas em ${listLabel} com sinal forte` : `Últimas abertas em ${listLabel}`}</h3>
     <ol>
       {
         latest.map((c) => (
@@ -107,7 +111,7 @@ const peak = months.reduce<{ month: string; count: number } | null>((best, m) =>
     </ol>
     <p class="locked">
       <span class="mono">{formatCount(view.current.total)}</span> abertas em {currentLabel}, só em números.{" "}
-      <a href="/radar/#unlock-title">Desbloquear a lista</a>
+      <a href="/radar/#unlock-title">Pedir a lista por e-mail</a>
     </p>
     {
       view.newInBcb.length > 0 && (

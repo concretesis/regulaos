@@ -3,6 +3,7 @@ import type { InstitutionsSnapshot, ListedInstitution } from "../collect/institu
 import { MAIN_LIST_MONTHS, RADAR_SEGMENTS, segmentOf, type RadarSegment } from "../collect/radar-cnaes.ts";
 import type { RadarEntry, RadarSnapshot } from "../collect/radar.ts";
 import { formatDate } from "./format.ts";
+import { isStrongSignal } from "./signal.ts";
 
 /**
  * What the radar pages show, computed at build time from the Receita base (monthly) and the
@@ -27,6 +28,8 @@ export interface RadarView {
   publicList: RadarEntry[];
   /** How many companies of the main list opened in listMonth, shown or not. */
   listMonthTotal: number;
+  /** Strong and weak signals among the listMonthTotal companies (see signal.ts). */
+  listMonthSignal: { strong: number; weak: number };
   /** Base month: only numbers, never names. The full list is asked for by e-mail. */
   currentMonth: string;
   current: {
@@ -96,6 +99,7 @@ export function radarView({ radar, institutions }: { radar: RadarSnapshot | null
   const listMonth = previousMonth(currentMonth);
   const ofListMonth = mainList.filter((c) => c.opened?.startsWith(listMonth));
   const publicList = ofListMonth.slice(0, PUBLIC_LIST_SIZE);
+  const strongOfListMonth = ofListMonth.filter(isStrongSignal).length;
   const ofCurrentMonth = mainList.filter((c) => c.opened?.startsWith(currentMonth));
   const segmentCounts = countBy(ofCurrentMonth, (c) => segmentOf(c.cnae)?.slug ?? null);
   const ufCounts = countBy(ofCurrentMonth, (c) => c.uf || null);
@@ -113,6 +117,7 @@ export function radarView({ radar, institutions }: { radar: RadarSnapshot | null
     listMonth,
     publicList,
     listMonthTotal: ofListMonth.length,
+    listMonthSignal: { strong: strongOfListMonth, weak: ofListMonth.length - strongOfListMonth },
     currentMonth,
     current: {
       total: ofCurrentMonth.length,

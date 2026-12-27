@@ -71,25 +71,27 @@ const bars = weeks.map((w, i) => {
     }
   </svg>
 
-  <table class="visually-hidden">
-    <caption>Normas publicadas por semana nos últimos {windowDays} dias</caption>
-    <thead>
-      <tr><th scope="col">Semana</th><th scope="col">Normas</th></tr>
-    </thead>
-    <tbody>
-      {
-        weeks.map((w) => (
-          <tr>
-            <th scope="row">
-              {formatDayMonth(w.start)} a {formatDayMonth(w.end)}
-              {w.peak ? " (pico)" : ""}
-            </th>
-            <td>{w.count}</td>
-          </tr>
-        ))
-      }
-    </tbody>
-  </table>
+  <div class="visually-hidden">
+    <table>
+      <caption>Normas publicadas por semana nos últimos {windowDays} dias</caption>
+      <thead>
+        <tr><th scope="col">Semana</th><th scope="col">Normas</th></tr>
+      </thead>
+      <tbody>
+        {
+          weeks.map((w) => (
+            <tr>
+              <th scope="row">
+                {formatDayMonth(w.start)} a {formatDayMonth(w.end)}
+                {w.peak ? " (pico)" : ""}
+              </th>
+              <td>{w.count}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
 
   <div class="chart-source">
     <p>Semanas de 7 dias contadas a partir do dia da coleta. Data da norma, não da publicação no Diário Oficial.</p>

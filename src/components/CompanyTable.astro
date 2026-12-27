@@ -16,43 +16,46 @@ const withPage = new Set(view.pages.map((c) => c.cnpj));
 ---
 
 <div class="scroll">
-  <table class="companies" data-rows>
+  <table class="companies" role="table">
     <caption class="visually-hidden">{caption}</caption>
-    <thead>
-      <tr>
-        <th scope="col">Empresa</th>
-        <th scope="col">Atividade (CNAE)</th>
-        <th scope="col">UF</th>
-        <th scope="col">Aberta em</th>
-        <th scope="col">Capital social</th>
-        <th scope="col">No BCB</th>
+    <thead role="rowgroup">
+      <tr role="row">
+        <th scope="col" role="columnheader">Empresa</th>
+        <th scope="col" role="columnheader">Atividade (CNAE)</th>
+        <th scope="col" role="columnheader">UF</th>
+        <th scope="col" role="columnheader">Aberta em</th>
+        <th scope="col" role="columnheader">Capital social</th>
+        <th scope="col" role="columnheader">No BCB</th>
       </tr>
     </thead>
-    <tbody>
+    <tbody role="rowgroup">
       {
         companies.map((company) => {
           const status = bcbStatus(view, company);
           const segment = segmentOf(company.cnae);
           return (
-            <tr
-              data-uf={company.uf ?? ""}
-              data-segment={segment?.slug ?? "ambiguo"}
-              data-month={company.opened?.slice(0, 7) ?? ""}
-              data-capital={company.capital ?? 0}
-            >
-              <td class="name">
-                {withPage.has(company.cnpj) ? <a href={companyPath(company)}>{company.name}</a> : company.name}
+            <tr role="row">
+              <td class="name" role="cell">
+                {withPage.has(company.cnpj) ? (
+                  <a class="company" href={companyPath(company)} title={company.name}>
+                    {company.name}
+                  </a>
+                ) : (
+                  <span class="company" title={company.name}>
+                    {company.name}
+                  </span>
+                )}
                 <span class="cnpj mono">{formatCnpj(company.cnpj)}</span>
                 {isNewInBase(view.radar, company) && <span class="badge badge-info">nova nesta coleta</span>}
               </td>
-              <td class="cnae">
+              <td class="cnae" role="cell" data-label="Atividade">
                 {segment?.name ?? view.radar.cnaeNames[company.cnae] ?? company.cnae}
                 <span class="mono code">{cnaeLabel(company.cnae)}</span>
               </td>
-              <td class="mono">{company.uf ?? "—"}</td>
-              <td class="mono date">{company.opened ? <time datetime={company.opened}>{formatDate(company.opened)}</time> : "—"}</td>
-              <td class="mono capital">{formatCapital(company.capital)}</td>
-              <td class="bcb">
+              <td class="mono uf" role="cell" data-label="UF">{company.uf ?? "—"}</td>
+              <td class="mono date" role="cell" data-label="Aberta em">{company.opened ? <time datetime={company.opened}>{formatDate(company.opened)}</time> : "—"}</td>
+              <td class="mono capital" role="cell" data-label="Capital social">{formatCapital(company.capital)}</td>
+              <td class="bcb" role="cell" data-label="No BCB">
                 {status.kind === "listed" && <span class="badge badge-neutral">{status.type}</span>}
                 {status.kind === "not-found" && <span class="label">{status.label}</span>}
                 {status.kind === "unknown" && <span class="label">lista do BCB indisponível</span>}
@@ -132,7 +135,97 @@ const withPage = new Set(view.pages.map((c) => c.cnpj));
     font-size: 0.875rem;
   }
 
-  tr[hidden] {
-    display: none;
+  /* Medium screens: the company stays in view while the other columns scroll, and a shadow at
+     the right edge says there is more. The shadow is covered once the table is scrolled to its end. */
+  .scroll {
+    background:
+      linear-gradient(to left, var(--color-background) 40%, transparent) right center / 3rem 100% no-repeat local,
+      radial-gradient(farthest-side at 100% 50%, var(--color-border-strong), transparent) right center / 1rem 100% no-repeat scroll;
+  }
+
+  .name,
+  th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--color-background);
+  }
+
+  .company {
+    overflow-wrap: anywhere;
+  }
+
+  /* Narrow screens: one card per company, every field with its label. Long names stop at three
+     lines; the full name is in the title and on the company page. */
+  @media (max-width: 40rem) {
+    .scroll {
+      overflow: visible;
+      background: none;
+    }
+
+    .companies,
+    tbody,
+    tr,
+    td {
+      display: block;
+    }
+
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: 3rem minmax(0, 1fr) minmax(0, 1.4fr);
+      gap: 0.75rem 1rem;
+      padding-block: 1rem;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    td {
+      min-width: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .date,
+    .capital {
+      white-space: normal;
+    }
+
+    .name {
+      position: static;
+      min-width: 0;
+      background: none;
+    }
+
+    .name,
+    .cnae,
+    .bcb {
+      grid-column: 1 / -1;
+      min-width: 0;
+    }
+
+    .company {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+    }
+
+    td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      margin-bottom: 0.125rem;
+      color: var(--color-text-muted);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+    }
   }
 </style>

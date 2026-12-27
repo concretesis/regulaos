@@ -1,12 +1,13 @@
 ---
-import CompanyTable from "../../../components/CompanyTable.astro";
 import RadarSources from "../../../components/RadarSources.astro";
 import RadarUnlock from "../../../components/RadarUnlock.astro";
+import SignalGroups from "../../../components/SignalGroups.astro";
 import Base from "../../../layouts/Base.astro";
 import { cnaeLabel, MAIN_CNAES, type RadarSegment } from "../../../collect/radar-cnaes.ts";
 import { loadSiteData } from "../../../site/data.ts";
 import { formatCount, formatDate } from "../../../site/format.ts";
 import { formatCompetence, radarView } from "../../../site/radar.ts";
+import { splitBySignal } from "../../../site/signal.ts";
 import { breadcrumbLd } from "../../../site/structured.ts";
 
 export function getStaticPaths() {
@@ -36,6 +37,7 @@ const inSegment = (c: { cnae: string }) => cnaes.some((x) => x.code === c.cnae);
 const recentCount = view.mainList.filter(inSegment).length;
 const currentCount = view.current.bySegment.find((s) => s.segment.slug === segment.slug)?.count ?? 0;
 const shown = view.publicList.filter(inSegment);
+const monthSignal = splitBySignal(view.mainList.filter((c) => inSegment(c) && c.opened?.startsWith(view.listMonth)));
 const listLabel = formatCompetence(view.listMonth);
 const currentLabel = formatCompetence(view.currentMonth);
 ---
@@ -77,11 +79,17 @@ const currentLabel = formatCompetence(view.currentMonth);
         shown.length === 0 ? (
           <p class="empty">Nenhuma empresa deste segmento entre as últimas abertas em {listLabel} que o site mostra.</p>
         ) : (
-          <CompanyTable companies={shown} {view} caption={`Empresas de ${segment.name} abertas em ${listLabel}`} />
+          <>
+            <p class="shown">
+              Em {listLabel}: {formatCount(monthSignal.strong.length)} com sinal forte e {formatCount(monthSignal.weak.length)} com
+              sinal fraco neste segmento. As de sinal forte vêm primeiro.
+            </p>
+            <SignalGroups companies={shown} {view} caption={`Empresas de ${segment.name} abertas em ${listLabel}`} criteriaHref="/radar/#sinal" />
+          </>
         )
       }
     </section>
-    <RadarUnlock currentMonth={view.currentMonth} segment={segment.name} />
+    <RadarUnlock currentMonth={view.currentMonth} origin={path} segment={segment.name} />
   </div>
 </Base>
 
@@ -130,8 +138,14 @@ const currentLabel = formatCompetence(view.currentMonth);
     line-height: 1;
   }
 
-  .empty {
+  .empty,
+  .shown {
     color: var(--color-text-secondary);
+  }
+
+  .shown {
+    max-width: var(--measure);
+    margin-block: 0.75rem;
   }
 
   .cnaes {

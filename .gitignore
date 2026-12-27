@@ -26,5 +26,9 @@ tmp/
 # Collected output
 /data/
 
+# Radar list requests: the encrypted base and the lists sent by e-mail never go to Git
+*.cofre
+lista-do-radar*.csv
+
 # Local tool settings
 .claude/

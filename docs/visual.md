@@ -28,6 +28,8 @@ Direção aprovada em 26/12/2026: **Dark / Signal com cartões de painel**. É u
 - **Órgãos não competem com o sinal.** As três cores de órgão aparecem em selos e barras pequenas, nunca em números grandes ou fundos de painel.
 - **Verde e vermelho têm um único uso cada** (tabela acima). Nada de verde para "sem revogação registrada": isso não é confirmação de vigência.
 - **Painéis:** borda de 1px `--color-border`, raio `--radius-panel` (6px), sem sombra. Selos e botões usam `--radius` (3px).
+- **Telas estreitas (até 48rem):** o menu fica numa linha que rola de lado, com a borda direita esmaecida, e a seção atual leva o traço âmbar embaixo (e `aria-current`). A tabela de empresas vira um cartão por empresa até 40rem, com cada campo rotulado e o nome cortado em três linhas (o nome completo fica no `title` e na ficha). Entre 40rem e a largura da tabela, a coluna da empresa fica fixa e uma sombra na borda direita mostra que há mais colunas.
+- **Tabela escondida de gráfico:** a classe `visually-hidden` vai num `div` em volta da tabela, nunca na própria tabela, porque tabela não encolhe a 1px e empurra a página para o lado.
 
 ## Tipografia
 

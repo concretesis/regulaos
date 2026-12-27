@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { InstitutionsSnapshot } from "../src/collect/institutions.ts";
-import type { RadarEntry, RadarSnapshot } from "../src/collect/radar.ts";
 import {
   bcbStatus,
   companyPath,
@@ -11,54 +9,7 @@ import {
   openingsByMonth,
   radarView,
 } from "../src/site/radar.ts";
-
-function entry(overrides: Partial<RadarEntry>): RadarEntry {
-  return {
-    cnpj: "11111111000191",
-    root: "11111111",
-    group: "main",
-    name: "CONSORCIOS FICTICIOS LTDA",
-    cnae: "6493000",
-    secondary: [],
-    opened: "2026-03-10",
-    statusSince: "2026-03-10",
-    uf: "SP",
-    city: "7107",
-    nature: "2062",
-    capital: 1_500_000,
-    size: "05",
-    partners: { companies: [], people: 2, foreign: 0 },
-    firstSeen: "2026-12",
-    ...overrides,
-  };
-}
-
-function radar(companies: RadarEntry[], overrides: Partial<RadarSnapshot> = {}): RadarSnapshot {
-  return {
-    schemaVersion: 1,
-    generatedAt: "2026-12-27T10:00:00.000Z",
-    source: { name: "Receita Federal (dados abertos do CNPJ)", ok: true, lastAttemptAt: "2026-12-27T10:00:00.000Z", lastSuccessAt: "2026-12-27T10:00:00.000Z", error: null },
-    competence: "2026-12",
-    filesUpdatedAt: "2026-12-13",
-    firstCompetence: "2026-12",
-    companies,
-    cnaeNames: { "6493000": "Administração de consórcios para aquisição de bens e direitos" },
-    natureNames: { "2062": "Sociedade Empresária Limitada" },
-    cityNames: { "7107": "SAO PAULO" },
-    ...overrides,
-  };
-}
-
-function institutions(list: { cnpj: string; type: string; uf: string | null; firstSeen: string }[]): InstitutionsSnapshot {
-  return {
-    schemaVersion: 2,
-    generatedAt: "2026-12-28T10:00:00.000Z",
-    source: { name: "Banco Central do Brasil (Olinda, Instituições em funcionamento)", ok: true, lastAttemptAt: "2026-12-28T10:00:00.000Z", lastSuccessAt: "2026-12-28T10:00:00.000Z", error: null },
-    panorama: null,
-    firstListedAt: "2026-12-26",
-    institutions: list,
-  };
-}
+import { entry, institutions, radar } from "./helpers/radar.ts";
 
 const recent = entry({});
 const old = entry({ cnpj: "22222222000172", root: "22222222", opened: "2020-01-15", name: "ANTIGA FICTICIA SA" });
@@ -118,6 +69,7 @@ describe("public list and current month", () => {
       root: `7${String(i).padStart(7, "0")}`,
       opened: `2026-11-${String((i % 28) + 1).padStart(2, "0")}`,
       name: `NOVEMBRO ${String(i).padStart(2, "0")} FICTICIA LTDA`,
+      capital: i < 3 ? 0 : 1_500_000,
     }),
   );
   const december = [
@@ -138,6 +90,12 @@ describe("public list and current month", () => {
     expect(months.publicList.some((c) => c.root === "84444444")).toBe(false);
     expect(months.publicList[0]?.opened).toBe("2026-11-28");
     expect(months.listMonthTotal).toBe(35);
+  });
+
+  it("counts strong and weak signals of the listed month without dropping anyone", () => {
+    expect(months.listMonthSignal).toEqual({ strong: 32, weak: 3 });
+    expect(months.listMonthSignal.strong + months.listMonthSignal.weak).toBe(months.listMonthTotal);
+    expect(months.publicList).toHaveLength(30);
   });
 
   it("gives only numbers for the base month: total, by segment and by state", () => {

@@ -1,19 +1,25 @@
 ---
 import { CONTACT_EMAIL, mailto } from "../site/contact.ts";
+import { SCHEDULE_NOTE } from "../site/schedule.ts";
+import { absoluteUrl } from "../site/site.ts";
 
+/**
+ * Norm alerts by e-mail do not exist: this only collects interest. Kept apart in words from the
+ * radar list (RadarUnlock), which does exist and is sent by hand.
+ */
 const href = mailto(
-  "RegulaOS: normas por e-mail",
-  "Quero receber as normas novas por e-mail.\nÓrgãos ou temas que me interessam: ",
+  "RegulaOS — interesse em alertas de normas",
+  `Tenho interesse em alertas de normas por e-mail, se eles vierem a existir.\nÓrgãos (BCB, CMN, CVM) ou temas: \n\nOrigem: ${absoluteUrl("/")}`,
 );
 ---
 
 <aside class="alert" aria-labelledby="alerta-title">
-  <h2 id="alerta-title">Receber as normas novas por e-mail</h2>
+  <h2 id="alerta-title">Alertas de normas por e-mail: ainda não existem</h2>
   <p>
-    A coleta roda uma vez por dia, por volta das 7h de Brasília. O envio por e-mail ainda não existe: se ele serviria para
-    você, escreva para <span class="mono">{CONTACT_EMAIL}</span> e diga quais órgãos ou temas quer acompanhar.
+    Hoje ninguém recebe normas por e-mail. Se um alerta serviria para você, conte quais órgãos ou temas quer acompanhar.
+    É só um aviso de interesse: você não entra em lista nenhuma e nada é enviado sozinho. {SCHEDULE_NOTE}
   </p>
-  <a class="alert-action" href={href}>Quero receber as normas novas por e-mail</a>
+  <a class="alert-action" href={href}>Avisar que tenho interesse</a>
 </aside>
 
 <style>

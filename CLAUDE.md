@@ -27,7 +27,9 @@ Cruza as instituições autorizadas pelo BCB com empresas recém-abertas na base
 - **Fichas:** razão social, CNPJ, CNAEs, data de abertura, município e UF, capital social, situação cadastral e situação no BCB, cada bloco com fonte e data (e a competência da base da Receita). Sócio pessoa jurídica pode aparecer; sócio pessoa física entra só como número ("2 sócios pessoa física"), nunca nome nem CPF. Sem endereço completo, telefone ou e-mail.
 - **Lista principal:** só CNAEs cuja atividade exige autorização do BCB. A lista de CNAEs fica num arquivo legível, com o nome oficial ao lado do código, e quem administra o projeto a revisa antes de virar código. Rótulo exatamente "sem autorização encontrada na coleta de [data]". Não dizer nem sugerir que a empresa precisa de autorização ou de estruturação.
 - **Instituições:** a coleta passa a guardar a lista de CNPJs das instituições em funcionamento (CNPJ de empresa, sem dado pessoal), para o cruzamento. O panorama continua só com contagens.
-- **O que fica aberto (decidido em 27/12/2026):** pelo nome, só as 30 últimas empresas da lista principal abertas no mês anterior ao da base da Receita, cada uma com ficha. Do mês da base, só números (total, por segmento e por estado). Segmentos e arquivo mostram contagens. A lista completa e atualizada é pedida por e-mail no botão "Desbloquear a lista de [mês]", um link de e-mail como os outros. O `radar.json` com a base inteira não é publicado no site. Sem Worker nem serviço de e-mail por enquanto.
+- **O que fica aberto (decidido em 27/12/2026):** pelo nome, só as 30 últimas empresas da lista principal abertas no mês anterior ao da base da Receita, cada uma com ficha. Do mês da base, só números (total, por segmento e por estado). Segmentos e arquivo mostram contagens. A lista completa é pedida por e-mail no botão "Pedir a lista de [mês]", um link de e-mail como os outros. O `radar.json` com a base inteira não é publicado no site. Sem Worker nem serviço de e-mail por enquanto.
+- **Sinal forte e fraco (27/12/2026):** as listas nomeadas põem primeiro as empresas de sinal forte e deixam as de sinal fraco (capital zero, exterior, natureza estrangeira ou de consórcio, nome de consórcio de obra ou SPE, nome com números no lugar de letras) atrás de "Ver todas". Ninguém sai da lista e nenhum total muda. A ficha não mostra a classificação. Critérios em `docs/fontes.md`.
+- **Convites por e-mail (27/12/2026):** a lista do radar existe e vai à mão, em CSV, em até 2 dias úteis, pelo roteiro de `docs/lista-do-radar.md`. Alertas de normas não existem: o botão só registra interesse. Os textos não prometem prazo, formato ou automação além disso.
 
 Fora do escopo: login, cadastro, cobrança, planos e preços, chat com IA, watchlists, dossiês e white-label. Não crie tabelas, telas ou código "para o futuro".
 
@@ -48,6 +50,7 @@ Fora do escopo: login, cadastro, cobrança, planos e preços, chat com IA, watch
 npm install
 npm run collect   # coleta e grava data/normas.json e data/instituicoes.json
 npm run collect:radar   # confere a base da Receita e, se houver competência nova, baixa ~7,5 GB e grava data/radar.json
+npm run radar:list -- --cofre <arquivo> --instituicoes <arquivo>   # gera o CSV de um pedido da lista (docs/lista-do-radar.md)
 npm test          # testes (Vitest), só com arquivos de exemplo
 npm run check     # tipos + testes; rode antes de cada commit
 npm run dev       # site local em http://localhost:4321 (precisa dos arquivos de data/)
@@ -65,6 +68,8 @@ Node 24 ou mais novo: o Node executa os arquivos `.ts` direto, sem etapa de buil
 - `src/collect/snapshot.ts`: junta as fontes no arquivo permanente, mantém a última coleta boa de uma fonte que falhou e registra a falha. Lê também o formato antigo (versão 1, só com a janela).
 - Radar: `src/collect/radar-cnaes.ts` (os 22 CNAEs da lista principal, os 2 genéricos, a janela de 24 meses e as naturezas de empresário individual e MEI, que ficam fora), `receita-read.ts` (lê os zip da Receita com `node:zlib`: latin-1, `;`, aspas, caractere nulo descartado, CNPJ como texto), `receita-files.ts` (listagem por WebDAV e download de 3 em 3, com retomada e conferência de tamanho), `radar.ts` (filtra matriz ativa, junta empresa e sócios; sócio pessoa física vira só contagem) e `run-radar.ts` (roda todo dia, baixa só quando sai competência nova, apaga os arquivos baixados e nunca derruba a rotina).
 - `src/site/radar.ts`: cruzamento no build. Lista principal = CNAE principal, aberta nos 24 meses antes da base e sem a raiz do CNPJ na lista do BCB, com o rótulo "sem autorização encontrada na coleta de [data]". Entradas no BCB = CNPJs com `firstSeen` depois de `firstListedAt`. Lista pública = as 30 últimas da lista principal abertas no mês anterior ao da base; do mês da base, só contagens. Ficha só para a lista pública e para as empresas (dos 22 CNAEs ou dos genéricos) que entram na lista do BCB. Empresa que sai da base da Receita ou da lista pública perde a ficha.
+- `src/site/signal.ts`: sinal forte ou fraco de cada empresa, só para ordenar as listas (`SignalGroups.astro`). `src/site/radar-list.ts`: o CSV dos pedidos por e-mail, com os mesmos campos da ficha. `src/collect/radar-vault.ts`: cofre AES-256-GCM do `radar.json`; `run-radar-vault.ts` cifra na rotina e `run-radar-list.ts` abre o cofre e grava o CSV.
+- `src/site/schedule.ts`: horário da coleta agendada. O cron é o mesmo de `publish.yml` (o teste confere), e todo texto com o horário sai daqui.
 - `src/collect/run.ts`: executa a coleta e grava `data/normas.json` e `data/instituicoes.json`, que são gerados e ficam fora do Git. Quando uma fonte falha, mantém os dados da última coleta boa e registra a falha.
 - `src/site/format.ts`: rótulos de situação, datas no fuso de Brasília, corte da ementa, avisos de falha e posições do mapa por estado.
 - `src/site/data.ts`: lê `data/*.json` com as validações da coleta e interrompe a geração do site se algo faltar.
@@ -92,15 +97,15 @@ Node 24 ou mais novo: o Node executa os arquivos `.ts` direto, sem etapa de buil
 
 ## Publicação
 
-- O GitHub Actions roda todo dia às 7h de Brasília (10h UTC). Também pode ser disparado à mão na aba Actions.
-- Passos: `npm run check`, download de `/data/*.json` do site publicado, leitura do `radar.json` no cache do GitHub Actions, `npm run collect`, `npm run collect:radar`, `npm run build` e publicação no Cloudflare Pages com `wrangler pages deploy`.
+- O GitHub Actions roda todo dia às 7h17 de Brasília (10h17 UTC). O minuto fica fora da hora cheia porque o GitHub atrasa as rotinas agendadas nesse horário: em 26/12/2026 a das 7h começou às 12h58. Também pode ser disparado à mão na aba Actions; as coletas manuais mostram o próprio horário. Para mudar o horário, troque o cron em `publish.yml` e em `src/site/schedule.ts`.
+- Passos: `npm run check`, download de `/data/*.json` do site publicado, leitura do `radar.json` no cache do GitHub Actions, `npm run collect`, `npm run collect:radar`, `npm run build`, publicação no Cloudflare Pages com `wrangler pages deploy` e, por fim, a cópia cifrada do `radar.json` (`radar-cofre`, guardada 7 dias como arquivo da execução) para os pedidos da lista.
 - O radar confere a Receita todo dia e só baixa quando aparece uma pasta de competência nova (uma vez por mês, cerca de 7,5 GB). Na primeira vez no GitHub, em 27/12/2026, a rotina levou 71 minutos, 57 deles no download. Por isso o limite da tarefa é de 180 minutos. Se o download ou a leitura falhar, o `radar.json` guarda a base anterior com o aviso de falha, e o resto do site é publicado normalmente. O `radar.json` é guardado no cache do GitHub Actions a cada mudança; se o cache sumir (7 dias sem uso), a rotina baixa a base da Receita de novo.
 - Só um 404 de verdade faz a coleta começar do zero. Qualquer outra falha no download (site fora do ar, erro do servidor, resposta que não é JSON) faz a rotina parar sem publicar, para nunca apagar o arquivo de normas.
 - O GitHub pausa rotinas agendadas de repositório público após 60 dias sem atividade. Para evitar isso, a tarefa `keepalive` da mesma rotina envia um commit vazio, em nome de `github-actions[bot]`, quando o último commit tem 50 dias ou mais. Só essa tarefa tem permissão de escrita; a de coleta e publicação continua só com leitura.
 - As ações ficam presas a commits exatos, com a versão num comentário. Para atualizar, troque o hash e o comentário juntos.
 - Configuração no GitHub (Settings > Secrets and variables > Actions), criada à mão por quem administra o repositório:
   - variáveis: `SITE_URL` (`https://regulaos.concretesis.dev`, sem barra no fim) e `CLOUDFLARE_PAGES_PROJECT` (nome do projeto no Pages);
-  - segredos: `CLOUDFLARE_API_TOKEN` (só permissão de editar o Cloudflare Pages) e `CLOUDFLARE_ACCOUNT_ID`.
+  - segredos: `CLOUDFLARE_API_TOKEN` (só permissão de editar o Cloudflare Pages) e `CLOUDFLARE_ACCOUNT_ID`; e `RADAR_EXPORT_KEY` (senha do cofre do radar, 16 caracteres ou mais). Sem ela, a rotina publica normalmente e avisa que não guardou a cópia cifrada.
 - Sem essas variáveis, a rotina para no primeiro passo e diz o que falta.
 
 ## Regras do projeto (não quebrar)

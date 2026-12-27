@@ -8,6 +8,8 @@
   "scripts": {
     "collect": "node src/collect/run.ts",
     "collect:radar": "node src/collect/run-radar.ts",
+    "radar:vault": "node src/collect/run-radar-vault.ts",
+    "radar:list": "node src/collect/run-radar-list.ts",
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",

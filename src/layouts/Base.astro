@@ -21,6 +21,23 @@ interface Props {
 const { title, description, path, noindex = false, ogType = "website", jsonLd = [], skipTarget = "conteudo" } =
   Astro.props;
 const canonical = absoluteUrl(path);
+
+/** Sections of the menu. `match` says which pages belong to a section, for aria-current. */
+const NAV = [
+  { href: "/#normas", label: "Normas", match: ["/normas/", "/bcb/", "/cmn/", "/cvm/"] },
+  { href: "/temas/", label: "Temas", match: ["/temas/"] },
+  { href: "/arquivo/", label: "Arquivo", match: ["/arquivo/"] },
+  { href: "/radar/", label: "Radar", match: ["/radar/"] },
+  { href: "/glossario/", label: "Glossário", match: ["/glossario/"] },
+  { href: "/#instituicoes", label: "Instituições", match: [] },
+  { href: "/#contato", label: "Contato", match: [] },
+];
+
+/** "page" on the section's own page, "true" on the pages inside it, false elsewhere. */
+function navCurrent(item: (typeof NAV)[number], pagePath: string): "page" | "true" | false {
+  if (item.href === pagePath) return "page";
+  return item.match.some((prefix) => pagePath.startsWith(prefix)) ? "true" : false;
+}
 const image = absoluteUrl("/og.png");
 ---
 
@@ -56,15 +73,31 @@ const image = absoluteUrl("/og.png");
         <a class="wordmark" href="/">RegulaOS</a>
         <nav aria-label="Seções">
           <ul>
-            <li><a href="/#normas">Normas</a></li>
-            <li><a href="/temas/">Temas</a></li>
-            <li><a href="/arquivo/">Arquivo</a></li>
-            <li><a href="/radar/">Radar</a></li>
-            <li><a href="/glossario/">Glossário</a></li>
-            <li><a href="/#instituicoes">Instituições</a></li>
-            <li><a href="/#contato">Contato</a></li>
+            {
+              NAV.map((item) => {
+                const current = navCurrent(item, path);
+                return (
+                  <li>
+                    <a href={item.href} aria-current={current || undefined}>
+                      {item.label}
+                    </a>
+                  </li>
+                );
+              })
+            }
           </ul>
         </nav>
+        <script is:inline>
+          // On narrow screens the menu scrolls sideways: bring the current section into view, moving
+          // only the menu (scrollIntoView could also scroll the page away from a #fragment).
+          (() => {
+            const nav = document.querySelector(".top nav");
+            const current = nav?.querySelector("[aria-current]");
+            if (!nav || !current) return;
+            const overflow = current.getBoundingClientRect().right - nav.getBoundingClientRect().right + 48;
+            if (overflow > 0) nav.scrollLeft += overflow;
+          })();
+        </script>
       </div>
     </header>
 
@@ -138,6 +171,9 @@ const image = absoluteUrl("/og.png");
   }
 
   nav a {
+    display: inline-block;
+    padding-block: 0.25rem;
+    border-bottom: 2px solid transparent;
     color: var(--color-text-secondary);
     font-size: 0.9375rem;
     text-decoration: none;
@@ -145,6 +181,43 @@ const image = absoluteUrl("/og.png");
 
   nav a:hover {
     color: var(--color-text);
+  }
+
+  nav a[aria-current] {
+    border-bottom-color: var(--color-accent);
+    color: var(--color-text);
+  }
+
+  /* Narrow screens: one line that scrolls sideways, faded at the right edge to show there is more. */
+  @media (max-width: 48rem) {
+    .top-inner {
+      padding-block: 1rem 0.25rem;
+    }
+
+    nav {
+      width: calc(100% + 2 * var(--gutter));
+      margin-inline: calc(-1 * var(--gutter));
+      overflow-x: auto;
+      scrollbar-width: none;
+      /* A mask works on opacity only: black means fully visible, not a color on screen. */
+      mask-image: linear-gradient(to right, black calc(100% - 2.5rem), transparent);
+    }
+
+    nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    nav ul {
+      flex-wrap: nowrap;
+      gap: 1.25rem;
+      width: max-content;
+      padding-inline: var(--gutter) 2.5rem;
+    }
+
+    nav a {
+      padding-block: 0.625rem;
+      white-space: nowrap;
+    }
   }
 
   .bottom {

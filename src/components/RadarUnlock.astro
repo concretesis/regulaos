@@ -1,43 +1,84 @@
 ---
 import { CONTACT_EMAIL, mailto } from "../site/contact.ts";
 import { formatCompetence } from "../site/radar.ts";
+import { absoluteUrl } from "../site/site.ts";
 
 /**
- * Invitation to ask for the full, up-to-date radar list by e-mail. There is no automatic
- * sending: the button opens an e-mail to the studio, like the other contact buttons.
+ * Invitation to ask for the radar list by e-mail. There is no automatic sending: the button opens
+ * an e-mail to the studio, and the list goes back by hand as a CSV (docs/lista-do-radar.md).
+ * Every promise here must match that routine: what comes, which fields, format and deadline.
  */
 interface Props {
   /** Base month, "AAAA-MM": the month that is shown only in numbers. */
   currentMonth: string;
+  /** Site path of the page with the button, written in the e-mail so the request shows its origin. */
+  origin: string;
   /** Segment name, when the invitation is on a segment page. */
   segment?: string;
 }
 
-const { currentMonth, segment } = Astro.props;
+/** Working days to answer a request, as agreed by whoever runs the project. */
+const ANSWER_DAYS = 2;
+
+const { currentMonth, origin, segment } = Astro.props;
 const month = formatCompetence(currentMonth);
+/** "dezembro/2026", short enough for the subject line. */
+const shortMonth = `${month.split(" ")[0]}/${currentMonth.slice(0, 4)}`;
 const href = mailto(
-  `RegulaOS: lista completa do radar (${month})`,
-  `Quero receber a lista completa e atualizada do radar, com as empresas de ${month}.\n${
-    segment ? `Segmento: ${segment}\n` : ""
-  }Estados ou segmentos que me interessam: `,
+  `RegulaOS — lista do radar de ${shortMonth}${segment ? ` (${segment})` : ""}`,
+  [
+    `Quero receber a lista do radar de ${shortMonth} em CSV.`,
+    "",
+    "Nome:",
+    "Empresa ou escritório:",
+    `Segmentos de interesse: ${segment ?? ""}`,
+    "Estados (UF):",
+    `Só ${shortMonth} ou os últimos 24 meses:`,
+    "Quero ser avisado quando sair a lista do mês seguinte (sim ou não):",
+    "",
+    `Origem: ${absoluteUrl(origin)}`,
+  ].join("\n"),
 );
 ---
 
 <aside class="unlock" aria-labelledby="unlock-title">
-  <h2 id="unlock-title">Lista completa e atualizada</h2>
-  <p>
-    O site mostra pelo nome só as últimas empresas do mês anterior à base. As de {month} e a lista completa vão por
-    e-mail: escreva para <span class="mono">{CONTACT_EMAIL}</span> e diga quais segmentos e estados quer acompanhar.
+  <h2 id="unlock-title">Pedir a lista completa por e-mail</h2>
+  <dl>
+    <div>
+      <dt>O que vem</dt>
+      <dd>
+        As empresas da lista principal abertas em {month}, ou nos últimos 24 meses se você pedir, dos segmentos e estados
+        que você escolher{segment ? ` (aqui, ${segment})` : ""}.
+      </dd>
+    </div>
+    <div>
+      <dt>Campos</dt>
+      <dd>
+        Razão social, CNPJ, CNAE, data de abertura, município e UF, capital social, porte, natureza jurídica, sócios pessoa
+        jurídica, número de sócios pessoa física, sinal forte ou fraco e situação no BCB, com as datas da base da Receita e
+        da coleta do BCB. Sem endereço, telefone, e-mail ou dados de sócios pessoa física além do número.
+      </dd>
+    </div>
+    <div>
+      <dt>Formato e prazo</dt>
+      <dd>Um arquivo CSV, que abre no Excel e no Google Planilhas, enviado à mão em até {ANSWER_DAYS} dias úteis.</dd>
+    </div>
+    <div>
+      <dt>Seu e-mail</dt>
+      <dd>
+        Serve para responder o pedido. Se você disser que quer, também para avisar quando sair a lista do mês seguinte. Não
+        há cadastro automático nem newsletter.
+      </dd>
+    </div>
+  </dl>
+  <p class="action">
+    <a class="button" href={href}>Pedir a lista de {month}</a>
+    <span>Abre um e-mail para <span class="mono">{CONTACT_EMAIL}</span> com o pedido já escrito.</span>
   </p>
-  <a class="button" href={href}>Desbloquear a lista de {month}</a>
 </aside>
 
 <style>
   .unlock {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 1rem 2rem;
     padding: 1.5rem;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-panel);
@@ -45,14 +86,37 @@ const href = mailto(
   }
 
   h2 {
-    grid-column: 1 / -1;
     font-size: 1.125rem;
     font-weight: 600;
   }
 
-  p {
-    max-width: var(--measure);
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1rem 2rem;
+    margin-top: 1rem;
+  }
+
+  dt {
+    color: var(--color-text);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  dd {
+    margin-top: 0.25rem;
     color: var(--color-text-secondary);
+    font-size: 0.9375rem;
+  }
+
+  .action {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    align-items: center;
+    margin-top: 1.25rem;
+    color: var(--color-text-secondary);
+    font-size: 0.875rem;
   }
 
   .button {
@@ -60,19 +124,8 @@ const href = mailto(
     border-radius: var(--radius);
     background: var(--color-accent);
     color: var(--color-accent-foreground);
+    font-size: 1rem;
     font-weight: 600;
     text-decoration: none;
-    white-space: nowrap;
-  }
-
-  @media (max-width: 48rem) {
-    .unlock {
-      grid-template-columns: 1fr;
-    }
-
-    .button {
-      justify-self: start;
-      white-space: normal;
-    }
   }
 </style>

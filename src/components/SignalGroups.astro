@@ -1,0 +1,61 @@
+---
+import CompanyTable from "./CompanyTable.astro";
+import type { RadarEntry } from "../collect/radar.ts";
+import { formatCount } from "../site/format.ts";
+import type { RadarView } from "../site/radar.ts";
+import { splitBySignal } from "../site/signal.ts";
+
+/**
+ * A named list of the radar split by signal: strong first, weak behind a "ver todas" control.
+ * Nobody leaves the list; the weak group is only ordered after the strong one.
+ */
+interface Props {
+  companies: readonly RadarEntry[];
+  view: RadarView;
+  caption: string;
+  /** Link to the criteria, when they are not on the same page. */
+  criteriaHref?: string;
+}
+
+const { companies, view, caption, criteriaHref = "#sinal" } = Astro.props;
+const { strong, weak } = splitBySignal(companies);
+---
+
+{strong.length > 0 && <CompanyTable companies={strong} {view} caption={`${caption}: sinal forte`} />}
+{
+  weak.length > 0 && (
+    <details class="weak" open={strong.length === 0}>
+      <summary>
+        Ver todas: mais {formatCount(weak.length)} {weak.length === 1 ? "empresa" : "empresas"} com sinal fraco
+      </summary>
+      <p class="note">
+        Sinal fraco só muda a ordem da lista, não diz nada sobre a empresa. <a href={criteriaHref}>Critérios</a>.
+      </p>
+      <CompanyTable companies={weak} {view} caption={`${caption}: sinal fraco`} />
+    </details>
+  )
+}
+
+<style>
+  .weak {
+    margin-top: 1.5rem;
+    border-top: 1px solid var(--color-border);
+  }
+
+  summary {
+    padding-block: 1rem;
+    color: var(--color-text);
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  summary:hover {
+    color: var(--color-accent);
+  }
+
+  .note {
+    max-width: var(--measure);
+    color: var(--color-text-secondary);
+    font-size: 0.9375rem;
+  }
+</style>

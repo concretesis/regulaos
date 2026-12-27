@@ -1,9 +1,11 @@
 name: Collect and publish
 
-# Daily at 07:00 in Brasília (10:00 UTC), or by hand from the Actions tab.
+# Daily at 07:17 in Brasília (10:17 UTC), or by hand from the Actions tab. Off the hour because
+# GitHub delays scheduled runs at the start of each hour. src/site/schedule.ts has the same cron
+# for the texts of the site (test/schedule.test.ts checks it).
 on:
   schedule:
-    - cron: "0 10 * * *"
+    - cron: "17 10 * * *"
   workflow_dispatch:
 
 permissions:
@@ -23,6 +25,8 @@ jobs:
       # Repository variables (Settings > Secrets and variables > Actions > Variables).
       SITE_URL: ${{ vars.SITE_URL }}
       PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+      # Only whether the secret exists; the key itself reaches just the step that seals the base.
+      HAS_RADAR_EXPORT_KEY: ${{ secrets.RADAR_EXPORT_KEY != '' }}
     steps:
       - name: Check settings
         run: |
@@ -110,6 +114,29 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist --project-name=${{ env.PAGES_PROJECT }} --branch=main
+
+      # The radar base is not on the site and the cache cannot be downloaded. To answer list
+      # requests (docs/lista-do-radar.md), keep an encrypted copy as an artifact of this run.
+      # The repository is public, so the artifact is too: it is only ever stored encrypted.
+      # After the publish step, so a failure here never holds the site back.
+      - name: Seal radar base for list requests
+        if: env.HAS_RADAR_EXPORT_KEY == 'true' && hashFiles('data/radar.json') != ''
+        env:
+          RADAR_EXPORT_KEY: ${{ secrets.RADAR_EXPORT_KEY }}
+        run: npm run radar:vault -- data/radar.json radar.json.cofre
+
+      - name: Keep the sealed radar base (artifact)
+        if: env.HAS_RADAR_EXPORT_KEY == 'true' && hashFiles('radar.json.cofre') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: radar-cofre
+          path: radar.json.cofre
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Radar key missing
+        if: env.HAS_RADAR_EXPORT_KEY != 'true'
+        run: echo "::notice::Segredo RADAR_EXPORT_KEY não definido; a cópia cifrada do radar não foi guardada."
 
   # GitHub pauses scheduled workflows in public repositories after 60 days
   # without activity. If the last commit is 50 days old or more, push an empty

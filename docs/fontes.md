@@ -377,6 +377,26 @@ Proposta pela descrição oficial do CNAE: atividades que, pelo nome, são de in
 - Instituições de pagamento e SCDs quase não aparecem na lista proposta, porque usam CNAEs genéricos. Incluir os ambíguos multiplicaria a lista por 15, com cerca de 390 novas por mês, e a maioria seria de empresas que não são instituições financeiras. Decidido em 26/12/2026: só 6619-3/99 e 6499-9/99 entram como genéricos. Ficam fora da lista principal e só ganham ficha quando a empresa entra na lista do BCB. Os outros quatro do quadro (6438-7/99, 6613-4/00, 6619-3/05 e 6619-3/03) ficam fora do radar.
 - Para as fichas: o identificador de sócio permite contar sócios pessoa física sem ler o nome; isso pede baixar o arquivo de sócios (0,70 GB) na coleta.
 
+### Sinal forte e sinal fraco (27/12/2026)
+
+Na base de dezembro de 2026, 356 das 620 empresas da lista principal eram de consórcio, e a lista de novembro misturava consórcios de obra com capital zero, empresas do exterior e uma sucursal de banco estrangeiro com empresas novas que interessam a quem prospecta. A classificação fica em `src/site/signal.ts` e é só uma ordem: ninguém sai da lista, e os totais, a lista pública e as fichas não mudam. Uma empresa tem sinal fraco quando tem pelo menos um destes dados na Receita:
+
+| Critério | Regra |
+| --- | --- |
+| Capital zero | capital social igual a 0 (capital em branco não conta) |
+| Exterior | UF `EX` |
+| Natureza estrangeira | 2178 (Estabelecimento, no Brasil, de Sociedade Estrangeira), 2216 (Empresa Domiciliada no Exterior) ou 3212 (Fundação ou Associação Domiciliada no Exterior) |
+| Consórcio | natureza 1210 (Consórcio Público), 2151 (Consórcio de Sociedades) ou 2291 (Consórcio Simples); ou nome que começa com "Consórcio", tem a sigla SPE como palavra ou junta "Consórcio" e "Obra" |
+| Nome com números no lugar de letras | um 0 sozinho colado a uma letra ("CREDIT0", "AYM0RE") ou um 1 entre letras ("FICT1CIA"); números comuns, como "10 CREDITO" ou "2026", não contam |
+
+As demais têm sinal forte. Administradoras e consultorias de consórcio ("ADMINISTRADORA DE CONSORCIOS", "CONSULTORIA EM CONSORCIO") continuam com sinal forte, porque o nome não começa com "Consórcio".
+
+- A página do radar mostra os critérios em linguagem simples, e as listas nomeadas (radar, segmentos e as três do card da home) põem primeiro as de sinal forte, com "Ver todas" para as de sinal fraco.
+- A ficha não mostra a classificação. Ela já traz capital, UF e natureza jurídica, que são fatos.
+- O critério do nome serve só para revisão interna. Nenhum texto diz que a empresa é fraude, golpe ou imitação.
+- Novembro de 2026, com a base de dezembro: 16 empresas com sinal forte e 7 com sinal fraco (3 consórcios de obra com capital zero, 3 do exterior e 1 nome com zeros). Nos 24 meses, 198 das 620 têm sinal fraco.
+- A lista enviada por e-mail traz a coluna "Sinal", com "forte" ou "fraco".
+
 ## Cuidados para a coleta
 
 - Ser educado com as fontes: uma coleta por dia, pausa entre pedidos e um User-Agent genérico.

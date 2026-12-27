@@ -3,6 +3,7 @@ import type { RadarSnapshot } from "../collect/radar.ts";
 import type { NormsSnapshot } from "../collect/snapshot.ts";
 import { formatCollectedAt, formatCount, formatDate } from "./format.ts";
 import { formatCompetence } from "./radar.ts";
+import { SCHEDULE_SHORT } from "./schedule.ts";
 import { absoluteUrl } from "./site.ts";
 
 /** AI crawlers named in robots.txt, so a blanket rule elsewhere cannot be read as a refusal. */
@@ -79,7 +80,7 @@ export function renderLlms({
 - Normas no arquivo: ${formatCount(norms.norms.length)} normas${period} (${bySource}).
 - Resumo: a ementa oficial, sem reescrita e sem resumo por IA.
 - Situação: só o que a fonte informa ("Revogada", "Cancelada", "Sem revogação registrada"). Quando a fonte não informa, a página diz para consultar o texto oficial.
-- Coleta: diária, por volta das 7h de Brasília. Última coleta: ${formatCollectedAt(norms.generatedAt)} (Brasília).
+- Coleta: agendada ${SCHEDULE_SHORT}; o início pode atrasar, e há coletas feitas à mão em outros horários. Última coleta: ${formatCollectedAt(norms.generatedAt)} (Brasília).
 - Instituições em funcionamento: contagem por tipo e por estado, com dados abertos do BCB. Sem lista de nomes.
 - Fontes: API de normativos do BCB, páginas de resoluções da CVM e API Olinda do BCB.${radarLine}
 

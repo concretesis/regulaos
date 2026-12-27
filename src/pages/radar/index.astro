@@ -1,12 +1,14 @@
 ---
-import CompanyTable from "../../components/CompanyTable.astro";
 import RadarSources from "../../components/RadarSources.astro";
 import RadarUnlock from "../../components/RadarUnlock.astro";
+import SignalGroups from "../../components/SignalGroups.astro";
 import Base from "../../layouts/Base.astro";
 import { MAIN_CNAES } from "../../collect/radar-cnaes.ts";
 import { loadSiteData } from "../../site/data.ts";
 import { formatCount, formatDate } from "../../site/format.ts";
 import { formatCompetence, notFoundLabel, PUBLIC_LIST_SIZE, radarView } from "../../site/radar.ts";
+import { SCHEDULE_SHORT } from "../../site/schedule.ts";
+import { WEAK_SIGNAL_CRITERIA } from "../../site/signal.ts";
 import { breadcrumbLd } from "../../site/structured.ts";
 
 const { radar, institutions } = loadSiteData();
@@ -104,7 +106,7 @@ const description =
             }
           </section>
 
-          <RadarUnlock currentMonth={view.currentMonth} />
+          <RadarUnlock currentMonth={view.currentMonth} origin="/radar/" />
 
           <details class="rules panel">
             <summary>Como a lista é feita</summary>
@@ -117,8 +119,12 @@ const description =
               <li>Ficam fora empresário individual, MEI e pessoa física, porque o nome empresarial costuma ser o nome da pessoa.</li>
               <li>Sem capital mínimo: o capital aparece em cada linha.</li>
               <li>
-                Cruzamento pela raiz do CNPJ com a lista de instituições em funcionamento do BCB, lida todo dia por volta das 7h
-                de Brasília. Uma empresa sem correspondência aparece como "{view.bcbDay ? notFoundLabel(view.bcbDay) : "sem autorização encontrada na coleta de [data]"}".
+                Nenhuma empresa sai da lista pelo capital, pelo segmento ou pela natureza jurídica. A lista só põe primeiro as de
+                sinal forte; os <a href="#sinal">critérios</a> ficam logo abaixo dela.
+              </li>
+              <li>
+                Cruzamento pela raiz do CNPJ com a lista de instituições em funcionamento do BCB, lida na coleta
+                agendada {SCHEDULE_SHORT}. Uma empresa sem correspondência aparece como "{view.bcbDay ? notFoundLabel(view.bcbDay) : "sem autorização encontrada na coleta de [data]"}".
                 Isso não quer dizer que ela opere sem autorização: pode estar em processo, ter outra atividade ou outro
                 registro.
               </li>
@@ -147,9 +153,25 @@ const description =
               ) : (
                 <>
                   <p class="shown">
-                    Mostrando {formatCount(view.publicList.length)} de {formatCount(view.listMonthTotal)} empresas abertas em {listLabel}.
+                    Mostrando {formatCount(view.publicList.length)} de {formatCount(view.listMonthTotal)} empresas abertas em {listLabel}:{" "}
+                    {formatCount(view.listMonthSignal.strong)} com sinal forte e {formatCount(view.listMonthSignal.weak)} com sinal
+                    fraco no mês. As de sinal forte vêm primeiro.
                   </p>
-                  <CompanyTable companies={view.publicList} {view} caption={`Últimas empresas abertas em ${listLabel} sem autorização encontrada no BCB`} />
+                  <SignalGroups companies={view.publicList} {view} caption={`Últimas empresas abertas em ${listLabel} sem autorização encontrada no BCB`} />
+                  <div class="criteria" id="sinal">
+                    <h3>Sinal forte e sinal fraco</h3>
+                    <p>
+                      Algumas empresas destes CNAEs dificilmente são uma instituição nova à procura de clientes no Brasil. Elas
+                      continuam na lista e nos totais, mas vêm depois, com sinal fraco. Entra no sinal fraco a empresa com:
+                    </p>
+                    <ul>
+                      {WEAK_SIGNAL_CRITERIA.map((c) => <li>{c}</li>)}
+                    </ul>
+                    <p>
+                      As outras têm sinal forte. É uma ordem para quem prospecta, feita só com dados da Receita, e não diz nada
+                      sobre a empresa. A ficha de cada empresa mostra os dados sem essa marca.
+                    </p>
+                  </div>
                 </>
               )
             }
@@ -267,4 +289,31 @@ const description =
     color: var(--color-text-secondary);
   }
 
+  .criteria {
+    max-width: var(--measure);
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text-secondary);
+    font-size: 0.9375rem;
+  }
+
+  .criteria h3 {
+    color: var(--color-text);
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+
+  .criteria > * + * {
+    margin-top: 0.75rem;
+  }
+
+  .criteria ul {
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+
+  .criteria li + li {
+    margin-top: 0.375rem;
+  }
 </style>
