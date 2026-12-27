@@ -47,6 +47,7 @@ Fora do escopo: login, cadastro, cobrança, planos e preços, chat com IA, watch
 ```bash
 npm install
 npm run collect   # coleta e grava data/normas.json e data/instituicoes.json
+npm run collect:radar   # confere a base da Receita e, se houver competência nova, baixa ~7,5 GB e grava data/radar.json
 npm test          # testes (Vitest), só com arquivos de exemplo
 npm run check     # tipos + testes; rode antes de cada commit
 npm run dev       # site local em http://localhost:4321 (precisa dos arquivos de data/)
@@ -60,8 +61,10 @@ Node 24 ou mais novo: o Node executa os arquivos `.ts` direto, sem etapa de buil
 
 - `src/collect/bcb.ts`: normas do BCB e do CMN pela API de busca (ementa, situação e link).
 - `src/collect/cvm.ts`: resoluções da CVM pela página de cada resolução, descendo a partir da mais recente.
-- `src/collect/institutions.ts`: instituições em funcionamento pela Olinda do BCB. Lê só CNPJ (para tirar repetidos), tipo e UF, e grava só as contagens. Se um dos quatro conjuntos falhar, a coleta inteira falha, para nunca publicar contagem parcial.
+- `src/collect/institutions.ts`: instituições em funcionamento pela Olinda do BCB. Lê só CNPJ, tipo e UF (nunca nome, endereço ou contato). Grava as contagens do panorama e, desde a versão 2 do arquivo, a lista de CNPJs com tipo, UF e o dia em que cada CNPJ apareceu (`firstSeen`); `firstListedAt` é o primeiro dia da lista, e o que já estava nela nesse dia não conta como entrada. Se um dos quatro conjuntos falhar, a coleta inteira falha, para nunca publicar contagem parcial.
 - `src/collect/snapshot.ts`: junta as fontes no arquivo permanente, mantém a última coleta boa de uma fonte que falhou e registra a falha. Lê também o formato antigo (versão 1, só com a janela).
+- Radar: `src/collect/radar-cnaes.ts` (os 22 CNAEs da lista principal, os 2 genéricos, a janela de 24 meses e as naturezas de empresário individual e MEI, que ficam fora), `receita-read.ts` (lê os zip da Receita com `node:zlib`: latin-1, `;`, aspas, caractere nulo descartado, CNPJ como texto), `receita-files.ts` (listagem por WebDAV e download de 3 em 3, com retomada e conferência de tamanho), `radar.ts` (filtra matriz ativa, junta empresa e sócios; sócio pessoa física vira só contagem) e `run-radar.ts` (roda todo dia, baixa só quando sai competência nova, apaga os arquivos baixados e nunca derruba a rotina).
+- `src/site/radar.ts`: cruzamento no build. Lista principal = CNAE principal, aberta nos 24 meses antes da base e sem a raiz do CNPJ na lista do BCB, com o rótulo "sem autorização encontrada na coleta de [data]". Entradas no BCB = CNPJs com `firstSeen` depois de `firstListedAt`. Ficha para toda empresa dos 22 CNAEs e para as dos CNAEs genéricos só quando entram na lista do BCB. Empresa que sai da base da Receita perde a ficha.
 - `src/collect/run.ts`: executa a coleta e grava `data/normas.json` e `data/instituicoes.json`, que são gerados e ficam fora do Git. Quando uma fonte falha, mantém os dados da última coleta boa e registra a falha.
 - `src/site/format.ts`: rótulos de situação, datas no fuso de Brasília, corte da ementa, avisos de falha e posições do mapa por estado.
 - `src/site/data.ts`: lê `data/*.json` com as validações da coleta e interrompe a geração do site se algo faltar.
@@ -81,15 +84,17 @@ Node 24 ou mais novo: o Node executa os arquivos `.ts` direto, sem etapa de buil
 - `src/pages/404.astro`: página 404 de verdade. Sem ela, o Cloudflare Pages devolve a home com código 200 para qualquer endereço.
 - `src/pages/robots.txt.ts`, `sitemap.xml.ts` e `llms.txt.ts`: os arquivos de descoberta, gerados no build.
 - `public/og.png`: imagem de compartilhamento (1200×630), gerada com o Chrome sem janela a partir das fontes e da paleta do tema. Refaça quando a paleta mudar.
-- `src/pages/data/*.json.ts`: publica `normas.json` e `instituicoes.json` em `/data/`, para a coleta do dia seguinte partir da última coleta boa.
+- `src/pages/data/*.json.ts`: publica `normas.json`, `instituicoes.json` e, depois da primeira base da Receita, `radar.json` em `/data/`, para a coleta do dia seguinte partir da última coleta boa.
+- `src/pages/radar/`: página do radar, entradas no BCB, arquivo com a lista de CNAEs, uma página por segmento (lista completa com filtros que só usam JavaScript para esconder linhas) e uma ficha por empresa em `/radar/empresas/<cnpj>/`. Sem base da Receita, as páginas dizem isso e ficam fora do sitemap.
 - `.github/workflows/publish.yml`: rotina diária de coleta e publicação.
 - `src/styles/tokens.css`: único arquivo com as cores e as fontes do tema. Regras de uso em `docs/visual.md`; `test/contrast.test.ts` confere o contraste AA.
-- `test/fixtures/`: respostas reais das fontes, gravadas em 24/12/2026. Os arquivos da Olinda são trechos, já sem campos de contato.
+- `test/fixtures/`: respostas reais das fontes, gravadas em 24/12/2026. Os arquivos da Olinda são trechos, já sem campos de contato. As listagens da Receita (`receita-propfind-*.xml`, de 26/12/2026) têm só nomes, tamanhos e datas de arquivos. Os testes do radar usam zip fictícios montados por `test/helpers/zip.ts`.
 
 ## Publicação
 
 - O GitHub Actions roda todo dia às 7h de Brasília (10h UTC). Também pode ser disparado à mão na aba Actions.
-- Passos: `npm run check`, download de `/data/*.json` do site publicado, `npm run collect`, `npm run build` e publicação no Cloudflare Pages com `wrangler pages deploy`.
+- Passos: `npm run check`, download de `/data/*.json` do site publicado (inclusive `radar.json`), `npm run collect`, `npm run collect:radar`, `npm run build` e publicação no Cloudflare Pages com `wrangler pages deploy`.
+- O radar confere a Receita todo dia e só baixa quando aparece uma pasta de competência nova (uma vez por mês, cerca de 7,5 GB; uns 20 minutos no teste local). Por isso o limite da tarefa é de 90 minutos. Se o download ou a leitura falhar, o `radar.json` guarda a base anterior com o aviso de falha, e o resto do site é publicado normalmente.
 - Só um 404 de verdade faz a coleta começar do zero. Qualquer outra falha no download (site fora do ar, erro do servidor, resposta que não é JSON) faz a rotina parar sem publicar, para nunca apagar o arquivo de normas.
 - O GitHub pausa rotinas agendadas de repositório público após 60 dias sem atividade. Para evitar isso, a tarefa `keepalive` da mesma rotina envia um commit vazio, em nome de `github-actions[bot]`, quando o último commit tem 50 dias ou mais. Só essa tarefa tem permissão de escrita; a de coleta e publicação continua só com leitura.
 - As ações ficam presas a commits exatos, com a versão num comentário. Para atualizar, troque o hash e o comentário juntos.
@@ -125,6 +130,6 @@ Decisões em aberto:
 
 - Meta de interesse e lista de quem vai receber o link.
 
-Etapas: 1 base · 2 teste das fontes · 3 coleta de normas · 4 coleta de instituições · 5 site local · 6 publicação automática · 7 páginas por norma e SEO · 8 radar de novas empresas (base da Receita testada em 26/12/2026; aguarda revisão da lista de CNAEs em `docs/fontes.md`).
+Etapas: 1 base · 2 teste das fontes · 3 coleta de normas · 4 coleta de instituições · 5 site local · 6 publicação automática · 7 páginas por norma e SEO · 8 radar de novas empresas (base da Receita testada em 26/12/2026; lista de 22 CNAEs aprovada; coleta, páginas, sitemap e `llms.txt` escritos na branch `radar`, conferidos só com dados fictícios até a primeira coleta mensal).
 
 Depois da publicação da etapa 7: registrar o sitemap no Search Console e no Bing (feito à mão por quem administra o site). O bloqueio de robôs de IA do Cloudflare foi conferido desligado em 26/12/2026.

@@ -1,0 +1,46 @@
+---
+import type { InstitutionsSnapshot } from "../collect/institutions.ts";
+import type { RadarSnapshot } from "../collect/radar.ts";
+import { formatDate } from "../site/format.ts";
+import { formatCompetence } from "../site/radar.ts";
+import SourceLine from "./SourceLine.astro";
+
+/** Both sources of the radar, each with its real date. Shown on every radar page. */
+interface Props {
+  radar: RadarSnapshot | null;
+  institutions: InstitutionsSnapshot;
+}
+
+const { radar, institutions } = Astro.props;
+---
+
+<div class="radar-sources">
+  {
+    radar ? (
+      <>
+        <SourceLine name={radar.source.name} status={radar.source} />
+        {radar.competence && (
+          <p class="base">
+            Base de {formatCompetence(radar.competence)}
+            {radar.filesUpdatedAt && <>, publicada pela Receita em <time class="mono" datetime={radar.filesUpdatedAt}>{formatDate(radar.filesUpdatedAt)}</time></>}.
+            A Receita publica uma base por mês.
+          </p>
+        )}
+      </>
+    ) : (
+      <p class="base">Receita Federal (dados abertos do CNPJ): a primeira base ainda não foi coletada.</p>
+    )
+  }
+  <SourceLine name={institutions.source.name} status={institutions.source} />
+</div>
+
+<style>
+  .radar-sources > :global(* + *) {
+    margin-top: 0.375rem;
+  }
+
+  .base {
+    color: var(--color-text-secondary);
+    font-size: 0.875rem;
+  }
+</style>

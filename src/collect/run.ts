@@ -6,7 +6,6 @@ import { createFetcher } from "./http.ts";
 import {
   buildInstitutionsSnapshot,
   collectInstitutions,
-  countInstitutions,
   parsePreviousInstitutions,
   type PanoramaResult,
 } from "./institutions.ts";
@@ -61,7 +60,7 @@ for (const source of norms.sources) {
 
 let panorama: PanoramaResult;
 try {
-  panorama = { ok: true, value: countInstitutions(await collectInstitutions(fetcher)) };
+  panorama = { ok: true, value: await collectInstitutions(fetcher) };
 } catch (error) {
   panorama = { ok: false, error: failureMessage(error) };
 }

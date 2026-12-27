@@ -1,0 +1,163 @@
+---
+import RadarSources from "../../components/RadarSources.astro";
+import Base from "../../layouts/Base.astro";
+import { AMBIGUOUS_CNAES, cnaeLabel, MAIN_CNAES, RADAR_SEGMENTS } from "../../collect/radar-cnaes.ts";
+import { loadSiteData } from "../../site/data.ts";
+import { formatCount } from "../../site/format.ts";
+import { radarView } from "../../site/radar.ts";
+import { breadcrumbLd } from "../../site/structured.ts";
+
+const { radar, institutions } = loadSiteData();
+const view = radarView({ radar, institutions });
+const path = "/radar/arquivo/";
+const crumbs = [
+  { name: "Início", path: "/" },
+  { name: "Radar", path: "/radar/" },
+  { name: "Arquivo", path },
+];
+const counts = new Map(view?.bySegment.map((s) => [s.segment.slug, s.companies.length]));
+---
+
+<Base
+  title="Arquivo do radar: empresas por segmento e lista de CNAEs — RegulaOS"
+  description="Todas as empresas ativas dos CNAEs do radar, de qualquer data de abertura, por segmento, e a lista de CNAEs usada no cruzamento com o BCB."
+  {path}
+  noindex={!view}
+  jsonLd={[breadcrumbLd(crumbs)]}
+>
+  <div class="wrap archive">
+    <nav class="crumbs" aria-label="Caminho">
+      <ol>
+        <li><a href="/">Início</a></li>
+        <li><a href="/radar/">Radar</a></li>
+        <li aria-current="page">Arquivo</li>
+      </ol>
+    </nav>
+
+    <h1>Arquivo do radar</h1>
+    <p class="lead">
+      A página do radar mostra as empresas abertas nos últimos 24 meses. Aqui estão todas as ativas dos mesmos CNAEs, de
+      qualquer data de abertura, separadas por segmento. Cada segmento pode ser filtrado por estado, mês de abertura e capital.
+    </p>
+
+    <RadarSources {radar} {institutions} />
+
+    {
+      view && (
+        <section aria-labelledby="segmentos">
+          <h2 id="segmentos">Segmentos</h2>
+          <ul class="index-list">
+            {RADAR_SEGMENTS.filter((s) => (counts.get(s.slug) ?? 0) > 0).map((s) => (
+              <li>
+                <a href={`/radar/segmentos/${s.slug}/`}>{s.name}</a>
+                <span class="mono">{formatCount(counts.get(s.slug) ?? 0)} empresas</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <section aria-labelledby="cnaes">
+      <h2 id="cnaes">Os {MAIN_CNAES.length} CNAEs do radar</h2>
+      <p class="lead">
+        CNAEs cuja descrição oficial é de instituição que funciona com autorização do Banco Central. A lista foi revisada por
+        quem administra o projeto. Estar num destes CNAEs não quer dizer que a empresa precise de autorização.
+      </p>
+      <div class="scroll">
+        <table>
+          <caption class="visually-hidden">CNAEs usados na lista principal do radar</caption>
+          <thead>
+            <tr><th scope="col">CNAE</th><th scope="col">Descrição oficial</th><th scope="col">Segmento</th></tr>
+          </thead>
+          <tbody>
+            {MAIN_CNAES.map((c) => (
+              <tr>
+                <td class="mono code">{cnaeLabel(c.code)}</td>
+                <td>{c.name}</td>
+                <td><a href={`/radar/segmentos/${c.segment}/`}>{RADAR_SEGMENTS.find((s) => s.slug === c.segment)?.name}</a></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="ambiguos">
+      <h2 id="ambiguos">CNAEs genéricos, fora da lista principal</h2>
+      <p class="lead">
+        Nestes CNAEs há milhares de empresas que não são instituições financeiras. Elas não entram na lista principal e só ganham
+        ficha quando o CNPJ aparece na lista do BCB, em <a href="/radar/novas-no-bcb/">entradas no BCB</a>.
+      </p>
+      <ul class="ambiguous">
+        {AMBIGUOUS_CNAES.map((c) => <li><span class="mono">{cnaeLabel(c.code)}</span> {c.name}</li>)}
+      </ul>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .archive {
+    padding-block: clamp(2rem, 6vw, 4rem) clamp(3rem, 8vw, 5rem);
+  }
+
+  .archive > :global(* + *) {
+    margin-top: 2rem;
+  }
+
+  h1 {
+    font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  h2 {
+    font-size: 1.375rem;
+    font-weight: 600;
+  }
+
+  section > :global(* + *) {
+    margin-top: 1rem;
+  }
+
+  .lead {
+    max-width: var(--measure);
+    color: var(--color-text-secondary);
+  }
+
+  .scroll {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+
+  th {
+    padding: 0.625rem 1rem 0.625rem 0;
+    border-bottom: 1px solid var(--color-border-strong);
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-align: left;
+  }
+
+  td {
+    padding: 0.75rem 1rem 0.75rem 0;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+  }
+
+  .code {
+    white-space: nowrap;
+  }
+
+  .ambiguous {
+    display: grid;
+    gap: 0.375rem;
+    padding-left: 1.25rem;
+  }
+</style>

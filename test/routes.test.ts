@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildInstitutionsSnapshot } from "../src/collect/institutions.ts";
+import { buildRadarSnapshot, type RadarCompany } from "../src/collect/radar.ts";
 import { buildSnapshot } from "../src/collect/snapshot.ts";
 import type { Norm } from "../src/collect/types.ts";
 import { renderSitemap } from "../src/site/discovery.ts";
@@ -52,12 +53,12 @@ const withCvm = buildSnapshot({
 });
 const institutions = buildInstitutionsSnapshot({
   now: NOW,
-  result: { ok: true, value: { total: 0, byType: [], byState: [] } },
+  result: { ok: true, value: [] },
   previous: null,
 });
 
 describe("sitePages", () => {
-  const pages = sitePages({ norms: withCvm, institutions });
+  const pages = sitePages({ norms: withCvm, institutions, radar: null });
   const paths = pages.map((p) => p.path);
 
   it("has a page for every archived norm, including those outside the window", () => {
@@ -89,6 +90,43 @@ describe("sitePages", () => {
     expect(main).toContain("/temas/pix/");
     expect(main).toContain("/glossario/");
     expect(main.some((p) => p.startsWith("/normas/") || /^\/arquivo\/\d/.test(p))).toBe(false);
+  });
+
+  it("has no radar pages before the first Receita base", () => {
+    expect(pages.some((p) => p.path.startsWith("/radar/"))).toBe(false);
+  });
+
+  it("adds the radar pages, with company pages kept out of the llms.txt list", () => {
+    const company = (cnpj: string, group: "main" | "ambiguous", cnae: string): RadarCompany => ({
+      cnpj, root: cnpj.slice(0, 8), group, name: `EMPRESA ${cnpj.slice(0, 2)} FICTICIA`, cnae, secondary: [], opened: "2026-06-01",
+      statusSince: "2026-06-01", uf: "SP", city: "7107", nature: "2062", capital: null, size: "05",
+      partners: { companies: [], people: 0, foreign: 0 },
+    });
+    const radar = buildRadarSnapshot({
+      now: NOW,
+      previous: null,
+      result: {
+        ok: true,
+        value: {
+          competence: "2026-12",
+          filesUpdatedAt: "2026-12-13",
+          data: {
+            companies: [company("11111111000191", "main", "6493000"), company("22222222000172", "ambiguous", "6619399")],
+            cnaeNames: {}, natureNames: {}, cityNames: {},
+          },
+        },
+      },
+    });
+    const all = sitePages({ norms: withCvm, institutions, radar });
+    const radarPaths = all.filter((p) => p.path.startsWith("/radar/"));
+    expect(radarPaths.map((p) => [p.path, p.main])).toEqual([
+      ["/radar/", true],
+      ["/radar/novas-no-bcb/", true],
+      ["/radar/arquivo/", true],
+      ["/radar/segmentos/consorcios/", true],
+      ["/radar/empresas/11111111000191/", false],
+    ]);
+    expect(radarPaths.every((p) => /^\d{4}-\d{2}-\d{2}$/.test(p.lastmod))).toBe(true);
   });
 });
 

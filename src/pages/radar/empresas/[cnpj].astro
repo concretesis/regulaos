@@ -1,0 +1,257 @@
+---
+import SourceLine from "../../../components/SourceLine.astro";
+import Base from "../../../layouts/Base.astro";
+import { cnaeLabel, segmentOf } from "../../../collect/radar-cnaes.ts";
+import type { RadarEntry } from "../../../collect/radar.ts";
+import { loadSiteData } from "../../../site/data.ts";
+import { formatCount, formatDate } from "../../../site/format.ts";
+import {
+  bcbStatus,
+  cityLabel,
+  companyPath,
+  companyTitle,
+  formatCapital,
+  formatCnpj,
+  formatCompetence,
+  formatSize,
+  isNewInBase,
+  radarView,
+} from "../../../site/radar.ts";
+import { breadcrumbLd } from "../../../site/structured.ts";
+
+export function getStaticPaths() {
+  const { radar, institutions } = loadSiteData();
+  const view = radarView({ radar, institutions });
+  return (view?.pages ?? []).map((company) => ({ params: { cnpj: company.cnpj }, props: { company } }));
+}
+
+interface Props {
+  company: RadarEntry;
+}
+
+const { company } = Astro.props;
+const { radar: maybeRadar, institutions } = loadSiteData();
+const view = radarView({ radar: maybeRadar, institutions })!;
+const radar = view.radar;
+const status = bcbStatus(view, company);
+const segment = segmentOf(company.cnae);
+const path = companyPath(company);
+const cnpj = formatCnpj(company.cnpj);
+const cnaeName = (code: string) => radar.cnaeNames[code] ?? "descrição não encontrada na tabela da Receita";
+const crumbs = [
+  { name: "Início", path: "/" },
+  { name: "Radar", path: "/radar/" },
+  ...(segment ? [{ name: segment.name, path: `/radar/segmentos/${segment.slug}/` }] : []),
+  { name: company.name, path },
+];
+const description = `${company.name}, CNPJ ${cnpj}: ${cnaeName(company.cnae)} (${cnaeLabel(company.cnae)}), aberta em ${
+  company.opened ? formatDate(company.opened) : "data não informada"
+}, ${cityLabel(radar, company)}. Situação na lista de instituições do BCB, com fonte e data.`;
+const receitaBase = `base de ${formatCompetence(radar.competence!)}${radar.filesUpdatedAt ? `, publicada em ${formatDate(radar.filesUpdatedAt)}` : ""}`;
+const { people, foreign, companies: partnerCompanies } = company.partners;
+---
+
+<Base title={companyTitle(company)} {description} {path} jsonLd={[breadcrumbLd(crumbs)]}>
+  <div class="wrap company">
+    <nav class="crumbs" aria-label="Caminho">
+      <ol>
+        {crumbs.slice(0, -1).map((c) => <li><a href={c.path}>{c.name}</a></li>)}
+        <li aria-current="page">{company.name}</li>
+      </ol>
+    </nav>
+
+    <header>
+      <h1>{company.name}</h1>
+      <p class="cnpj mono">CNPJ {cnpj}</p>
+      {isNewInBase(radar, company) && <span class="badge badge-info">nova na base de {formatCompetence(radar.competence!)}</span>}
+    </header>
+
+    <section class="panel bcb" aria-labelledby="bcb">
+      <h2 id="bcb">Situação no Banco Central</h2>
+      {
+        status.kind === "listed" && (
+          <p class="answer">
+            Na lista de instituições em funcionamento do BCB como <strong>{status.type}</strong>
+            {status.baseline ? (
+              <>, desde a primeira lista guardada pelo RegulaOS (<span class="mono">{formatDate(status.firstSeen)}</span>).</>
+            ) : (
+              <>, desde a coleta de <span class="mono">{formatDate(status.firstSeen)}</span>.</>
+            )}
+          </p>
+        )
+      }
+      {status.kind === "not-found" && <p class="answer">{status.label.charAt(0).toUpperCase() + status.label.slice(1)}.</p>}
+      {status.kind === "unknown" && <p class="answer">A lista do BCB não está disponível agora, então o cruzamento não foi feito.</p>}
+      <p class="note">
+        Cruzamento pela raiz do CNPJ ({company.root}) com a lista de instituições em funcionamento do BCB. Não estar na lista
+        não quer dizer que a empresa precise de autorização ou opere sem ela. Confira no{" "}
+        <a href="https://www.bcb.gov.br/meubc/encontreinstituicao" rel="external noopener">Encontre uma instituição</a>, do BCB.
+      </p>
+      <SourceLine name={institutions.source.name} status={institutions.source} />
+    </section>
+
+    <section class="panel" aria-labelledby="cadastro">
+      <h2 id="cadastro">Cadastro na Receita Federal</h2>
+      <dl>
+        <div><dt>Abertura</dt><dd class="mono">{company.opened ? formatDate(company.opened) : "não informada"}</dd></div>
+        <div>
+          <dt>Situação cadastral</dt>
+          <dd>ativa{company.statusSince && <> desde <span class="mono">{formatDate(company.statusSince)}</span></>}</dd>
+        </div>
+        <div><dt>Município</dt><dd>{cityLabel(radar, company)}</dd></div>
+        <div><dt>Natureza jurídica</dt><dd>{radar.natureNames[company.nature] ?? company.nature}</dd></div>
+        <div><dt>Capital social</dt><dd class="mono">{formatCapital(company.capital)}</dd></div>
+        <div><dt>Porte</dt><dd>{formatSize(company.size)}</dd></div>
+      </dl>
+      <p class="source-note">Receita Federal, dados abertos do CNPJ, {receitaBase}. Dados da matriz.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="atividade">
+      <h2 id="atividade">Atividade (CNAE)</h2>
+      <p class="primary">
+        {cnaeName(company.cnae)} <span class="mono code">{cnaeLabel(company.cnae)}</span>
+      </p>
+      <p class="note">Atividade principal declarada à Receita.</p>
+      {
+        company.secondary.length > 0 && (
+          <>
+            <h3>Atividades secundárias</h3>
+            <ul class="secondary">
+              {company.secondary.map((code) => (
+                <li>
+                  {cnaeName(code)} <span class="mono code">{cnaeLabel(code)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )
+      }
+      <p class="source-note">Receita Federal, dados abertos do CNPJ, {receitaBase}.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="socios">
+      <h2 id="socios">Quadro de sócios</h2>
+      {
+        partnerCompanies.length === 0 && people === 0 && foreign === 0 ? (
+          <p>A base da Receita não traz sócios para esta empresa.</p>
+        ) : (
+          <>
+            {partnerCompanies.length > 0 && (
+              <ul class="partners">
+                {partnerCompanies.map((p) => (
+                  <li>
+                    {p.name} <span class="mono code">CNPJ {formatCnpj(p.cnpj)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p>
+              {people > 0 && <>{formatCount(people)} {people === 1 ? "sócio pessoa física" : "sócios pessoa física"}. </>}
+              {foreign > 0 && <>{formatCount(foreign)} {foreign === 1 ? "sócio no exterior" : "sócios no exterior"}. </>}
+            </p>
+          </>
+        )
+      }
+      <p class="note">O RegulaOS mostra só sócios pessoa jurídica pelo nome. Pessoas físicas aparecem apenas na contagem.</p>
+      <p class="source-note">Receita Federal, dados abertos do CNPJ, {receitaBase}.</p>
+    </section>
+
+    <SourceLine name={radar.source.name} status={radar.source} />
+    <p class="disclaimer">
+      Dados públicos, mostrados como as fontes publicam. O RegulaOS não dá parecer jurídico ou contábil e não tem vínculo com o
+      BCB ou com a Receita Federal. <a href="/radar/">Como o radar funciona</a>.
+    </p>
+  </div>
+</Base>
+
+<style>
+  .company {
+    padding-block: clamp(2rem, 6vw, 4rem) clamp(3rem, 8vw, 5rem);
+  }
+
+  .company > :global(* + *) {
+    margin-top: 1.5rem;
+  }
+
+  h1 {
+    max-width: 30ch;
+    font-size: clamp(1.625rem, 1.1rem + 2.2vw, 2.5rem);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  header .cnpj {
+    margin-top: 0.5rem;
+    color: var(--color-text-secondary);
+  }
+
+  header .badge {
+    margin-top: 0.75rem;
+  }
+
+  h2 {
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  h3 {
+    margin-top: 1.25rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .panel > :global(* + *) {
+    margin-top: 0.75rem;
+  }
+
+  .answer {
+    max-width: var(--measure);
+    font-size: 1.125rem;
+  }
+
+  .bcb {
+    border-color: var(--color-accent);
+  }
+
+  .note,
+  .disclaimer {
+    max-width: var(--measure);
+    color: var(--color-text-secondary);
+    font-size: 0.9375rem;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 1rem 1.5rem;
+  }
+
+  dt {
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+  }
+
+  dd {
+    margin-top: 0.25rem;
+  }
+
+  .code {
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+
+  .secondary,
+  .partners {
+    display: grid;
+    gap: 0.375rem;
+    padding-left: 1.25rem;
+  }
+
+  .source-note {
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+  }
+</style>

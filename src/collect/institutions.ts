@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { toSaoPauloDate } from "./dates.ts";
 import type { Fetcher } from "./types.ts";
 
 const BASE = "https://olinda.bcb.gov.br/olinda/servico/Instituicoes_em_funcionamento/versao/v1/odata";
@@ -24,7 +25,7 @@ export const OLINDA_SETS = [
 export type OlindaSet = (typeof OLINDA_SETS)[number];
 
 /**
- * Only what the counts need. Zod drops every other field, so addresses, phones,
+ * Only CNPJ, type and state. Zod drops every other field, so addresses, phones,
  * e-mails and sites never leave this module; names are not read at all.
  */
 const rowSchema = z.object({
@@ -36,7 +37,7 @@ const rowSchema = z.object({
 
 const setSchema = z.object({ value: z.array(rowSchema) });
 
-/** Kept in memory only, to remove repeated CNPJs; never written to disk. */
+/** CNPJ root, type and state of one institution. Names and contacts are never read. */
 export interface Institution {
   cnpj: string;
   type: string;
@@ -101,8 +102,37 @@ const panoramaSchema = z.object({
   byState: z.array(z.object({ uf: z.string().nullable(), count: z.number().int().positive() })),
 });
 
-const snapshotSchema = z.object({
+const listedSchema = z.object({
+  cnpj: z.string(),
+  type: z.string(),
+  uf: z.string().nullable(),
+  /** Day (America/Sao_Paulo) the CNPJ was first seen in the list. */
+  firstSeen: z.string(),
+});
+
+export type ListedInstitution = z.infer<typeof listedSchema>;
+
+const sourceSchema = z.object({
+  name: z.string(),
+  ok: z.boolean(),
+  lastAttemptAt: z.string(),
+  lastSuccessAt: z.string().nullable(),
+  error: z.string().nullable(),
+});
+
+const v1Schema = z.object({
   schemaVersion: z.literal(1),
+  generatedAt: z.string(),
+  source: sourceSchema,
+  panorama: panoramaSchema.nullable(),
+});
+
+/**
+ * Version 2 keeps the CNPJ, type and state of each institution (company data, no names or
+ * contacts), so the radar can match the Receita base and tell when a CNPJ enters the list.
+ */
+const snapshotSchema = z.object({
+  schemaVersion: z.literal(2),
   generatedAt: z.string(),
   source: z.object({
     name: z.string(),
@@ -112,17 +142,22 @@ const snapshotSchema = z.object({
     error: z.string().nullable(),
   }),
   panorama: panoramaSchema.nullable(),
+  /** First day the list was kept: institutions already there are the baseline, not "new". */
+  firstListedAt: z.string().nullable(),
+  institutions: z.array(listedSchema).nullable(),
 });
 
 export type InstitutionsSnapshot = z.infer<typeof snapshotSchema>;
 
-export type PanoramaResult = { ok: true; value: Panorama } | { ok: false; error: string };
+export type PanoramaResult = { ok: true; value: Institution[] } | { ok: false; error: string };
 
 export const SOURCE_NAME = "Banco Central do Brasil (Olinda, Instituições em funcionamento)";
 
 export function parsePreviousInstitutions(json: unknown): InstitutionsSnapshot | null {
-  const result = snapshotSchema.safeParse(json);
-  return result.success ? result.data : null;
+  const current = snapshotSchema.safeParse(json);
+  if (current.success) return current.data;
+  const old = v1Schema.safeParse(json);
+  return old.success ? { ...old.data, schemaVersion: 2, firstListedAt: null, institutions: null } : null;
 }
 
 export function buildInstitutionsSnapshot({
@@ -135,8 +170,11 @@ export function buildInstitutionsSnapshot({
   previous: InstitutionsSnapshot | null;
 }): InstitutionsSnapshot {
   const generatedAt = now.toISOString();
+  const today = toSaoPauloDate(generatedAt);
+  const seen = new Map(previous?.institutions?.map((i) => [i.cnpj, i.firstSeen]));
+  const firstListedAt = result.ok ? (previous?.firstListedAt ?? today) : (previous?.firstListedAt ?? null);
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     generatedAt,
     source: {
       name: SOURCE_NAME,
@@ -145,6 +183,12 @@ export function buildInstitutionsSnapshot({
       lastSuccessAt: result.ok ? generatedAt : (previous?.source.lastSuccessAt ?? null),
       error: result.ok ? null : result.error,
     },
-    panorama: result.ok ? result.value : (previous?.panorama ?? null),
+    panorama: result.ok ? countInstitutions(result.value) : (previous?.panorama ?? null),
+    firstListedAt,
+    institutions: result.ok
+      ? result.value
+          .map((i) => ({ cnpj: i.cnpj, type: i.type, uf: i.uf, firstSeen: seen.get(i.cnpj) ?? today }))
+          .sort((a, b) => a.cnpj.localeCompare(b.cnpj))
+      : (previous?.institutions ?? null),
   };
 }

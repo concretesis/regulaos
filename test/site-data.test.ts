@@ -22,7 +22,7 @@ const norms = buildSnapshot({
 });
 const institutions = buildInstitutionsSnapshot({
   now: NOW,
-  result: { ok: true, value: { total: 0, byType: [], byState: [] } },
+  result: { ok: true, value: [] },
   previous: null,
 });
 
@@ -31,6 +31,13 @@ describe("loadSiteData", () => {
     const data = loadSiteData(dirWith({ "normas.json": norms, "instituicoes.json": institutions }));
     expect(data.norms.generatedAt).toBe(NOW.toISOString());
     expect(data.institutions.source.ok).toBe(true);
+    expect(data.radar).toBeNull();
+  });
+
+  it("builds without the radar until the first Receita base, but not with a broken one", () => {
+    expect(() => loadSiteData(dirWith({ "normas.json": norms, "instituicoes.json": institutions, "radar.json": { x: 1 } }))).toThrow(
+      /radar\.json: formato inesperado/,
+    );
   });
 
   it("stops the build when a file is missing", () => {

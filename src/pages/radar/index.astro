@@ -1,0 +1,226 @@
+---
+import CompanyTable from "../../components/CompanyTable.astro";
+import RadarFilters from "../../components/RadarFilters.astro";
+import RadarSources from "../../components/RadarSources.astro";
+import Base from "../../layouts/Base.astro";
+import { MAIN_CNAES, MAIN_LIST_MONTHS } from "../../collect/radar-cnaes.ts";
+import { CONTACT_EMAIL, mailto } from "../../site/contact.ts";
+import { loadSiteData } from "../../site/data.ts";
+import { formatCount, formatDate } from "../../site/format.ts";
+import { companyPath, notFoundLabel, radarView } from "../../site/radar.ts";
+import { breadcrumbLd } from "../../site/structured.ts";
+
+const { radar, institutions } = loadSiteData();
+const view = radarView({ radar, institutions });
+const crumbs = [
+  { name: "Início", path: "/" },
+  { name: "Radar", path: "/radar/" },
+];
+const example = view?.mainList[0] ?? view?.pages[0];
+const description =
+  "Empresas abertas nos últimos 24 meses com atividade de instituição autorizada pelo Banco Central, cruzadas com a lista do BCB. Fonte: Receita Federal e BCB.";
+---
+
+<Base title="Radar de empresas financeiras novas — RegulaOS" {description} path="/radar/" noindex={!view} jsonLd={[breadcrumbLd(crumbs)]}>
+  <div class="wrap radar">
+    <nav class="crumbs" aria-label="Caminho">
+      <ol>
+        <li><a href="/">Início</a></li>
+        <li aria-current="page">Radar</li>
+      </ol>
+    </nav>
+
+    <h1>Radar de empresas financeiras novas</h1>
+    <div class="lead">
+      <p>
+        Empresas abertas nos últimos {MAIN_LIST_MONTHS} meses cuja atividade principal (CNAE) é de instituição que funciona
+        com autorização do Banco Central, cruzadas pelo CNPJ com a lista de instituições em funcionamento do BCB. Feito
+        para consultorias e escritórios que acompanham instituições novas.
+      </p>
+      <p>
+        O radar mostra o que as duas fontes publicam. Não diz se uma empresa precisa de autorização, nem dá parecer
+        jurídico ou contábil.
+      </p>
+    </div>
+
+    <RadarSources {radar} {institutions} />
+
+    {
+      !view ? (
+        <p class="empty">A primeira base da Receita ainda não foi coletada. A coleta confere todo dia se há base nova.</p>
+      ) : (
+        <>
+          <div class="numbers">
+            <div class="panel stat">
+              <p class="figure mono">{formatCount(view.mainList.length)}</p>
+              <p>
+                {view.bcbDay ? notFoundLabel(view.bcbDay) : "lista do BCB indisponível"}, abertas desde{" "}
+                <span class="mono">{formatDate(view.cutoff)}</span>
+              </p>
+            </div>
+            <div class="panel stat">
+              <p class="figure mono">{formatCount(view.newInBcb.length)}</p>
+              <p>
+                CNPJs que entraram na lista do BCB
+                {view.firstListedAt && <> desde <span class="mono">{formatDate(view.firstListedAt)}</span></>}.{" "}
+                <a href="/radar/novas-no-bcb/">Ver a lista</a>
+              </p>
+            </div>
+            <div class="panel stat">
+              <p class="figure mono">{formatCount(view.pages.length)}</p>
+              <p>
+                empresas com ficha, de todas as datas de abertura. <a href="/radar/arquivo/">Arquivo e segmentos</a>
+              </p>
+            </div>
+          </div>
+
+          <details class="rules panel">
+            <summary>Como a lista é feita</summary>
+            <ul>
+              <li>Fonte das empresas: base pública do CNPJ da Receita Federal. Só a matriz, com situação cadastral ativa.</li>
+              <li>
+                Atividade principal em um dos {MAIN_CNAES.length} CNAEs de instituição que funciona com autorização do BCB, pela
+                descrição oficial do CNAE. <a href="/radar/arquivo/#cnaes">Lista dos CNAEs</a>.
+              </li>
+              <li>Ficam fora empresário individual, MEI e pessoa física, porque o nome empresarial costuma ser o nome da pessoa.</li>
+              <li>Sem capital mínimo: o capital aparece em cada linha e pode ser filtrado.</li>
+              <li>
+                Cruzamento pela raiz do CNPJ com a lista de instituições em funcionamento do BCB, lida todo dia por volta das 7h
+                de Brasília. Uma empresa sem correspondência aparece como "{view.bcbDay ? notFoundLabel(view.bcbDay) : "sem autorização encontrada na coleta de [data]"}".
+                Isso não quer dizer que ela opere sem autorização: pode estar em processo, ter outra atividade ou outro
+                registro.
+              </li>
+              <li>
+                CNAEs genéricos, como 6619-3/99 e 6499-9/99, ficam fora desta lista: neles há milhares de empresas que não são
+                instituições financeiras. Quando uma empresa desses CNAEs entra na lista do BCB, ela aparece em{" "}
+                <a href="/radar/novas-no-bcb/">entradas no BCB</a>.
+              </li>
+            </ul>
+          </details>
+
+          <section class="list" aria-labelledby="lista">
+            <h2 id="lista">Abertas nos últimos {MAIN_LIST_MONTHS} meses, sem autorização encontrada</h2>
+            {
+              view.mainList.length === 0 ? (
+                <p class="empty">
+                  {view.bcbDay ? "Nenhuma empresa nesta situação." : "A lista do BCB não está disponível, então o cruzamento não foi feito."}
+                </p>
+              ) : (
+                <div>
+                  <RadarFilters companies={view.mainList} />
+                  <CompanyTable companies={view.mainList} {view} caption="Empresas abertas nos últimos 24 meses sem autorização encontrada no BCB" />
+                </div>
+              )
+            }
+            {example && (
+              <p class="example">
+                Exemplo de ficha com dados reais: <a href={companyPath(example)}>{example.name}</a>.
+              </p>
+            )}
+          </section>
+        </>
+      )
+    }
+
+    <section class="panel follow" aria-labelledby="acompanhar">
+      <h2 id="acompanhar">Receber o radar por e-mail</h2>
+      <p>
+        O envio automático ainda não existe. Se o radar mensal serviria para você, escreva para{" "}
+        <span class="mono">{CONTACT_EMAIL}</span> e diga quais segmentos e estados quer acompanhar.
+      </p>
+      <a class="button" href={mailto("Quero receber o radar mensal do RegulaOS")}>Quero receber o radar mensal</a>
+      <p class="export">Exportar a lista em CSV está desligado nesta versão.</p>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .radar {
+    padding-block: clamp(2rem, 6vw, 4rem) clamp(3rem, 8vw, 5rem);
+  }
+
+  .radar > :global(* + *) {
+    margin-top: 1.75rem;
+  }
+
+  h1 {
+    max-width: 24ch;
+    font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  h2 {
+    font-size: 1.375rem;
+    font-weight: 600;
+  }
+
+  .lead {
+    max-width: var(--measure);
+    color: var(--color-text-secondary);
+  }
+
+  .lead p + p {
+    margin-top: 0.75rem;
+  }
+
+  .numbers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 1rem;
+  }
+
+  .stat .figure {
+    color: var(--color-accent);
+    font-size: clamp(2.25rem, 1.5rem + 3vw, 3.25rem);
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  .stat p + p {
+    margin-top: 0.75rem;
+    color: var(--color-text-secondary);
+  }
+
+  .rules summary {
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .rules ul {
+    display: grid;
+    gap: 0.5rem;
+    max-width: var(--measure);
+    margin-top: 1rem;
+    padding-left: 1.25rem;
+    color: var(--color-text-secondary);
+  }
+
+  .empty,
+  .example {
+    margin-top: 1rem;
+    color: var(--color-text-secondary);
+  }
+
+  .follow p {
+    max-width: var(--measure);
+    margin-top: 0.75rem;
+    color: var(--color-text-secondary);
+  }
+
+  .button {
+    display: inline-block;
+    margin-top: 1rem;
+    padding: 0.75rem 1.25rem;
+    border-radius: var(--radius);
+    background: var(--color-accent);
+    color: var(--color-accent-foreground);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .export {
+    font-size: 0.875rem;
+  }
+</style>

@@ -1,0 +1,99 @@
+---
+import CompanyTable from "../../../components/CompanyTable.astro";
+import RadarFilters from "../../../components/RadarFilters.astro";
+import RadarSources from "../../../components/RadarSources.astro";
+import Base from "../../../layouts/Base.astro";
+import { cnaeLabel, MAIN_CNAES, type RadarSegment } from "../../../collect/radar-cnaes.ts";
+import { loadSiteData } from "../../../site/data.ts";
+import { formatCount } from "../../../site/format.ts";
+import { radarView } from "../../../site/radar.ts";
+import { breadcrumbLd } from "../../../site/structured.ts";
+
+export function getStaticPaths() {
+  const { radar, institutions } = loadSiteData();
+  const view = radarView({ radar, institutions });
+  return (view?.bySegment ?? []).filter((s) => s.companies.length > 0).map(({ segment }) => ({ params: { slug: segment.slug }, props: { segment } }));
+}
+
+interface Props {
+  segment: RadarSegment;
+}
+
+const { segment } = Astro.props;
+const { radar, institutions } = loadSiteData();
+const view = radarView({ radar, institutions })!;
+const companies = view.bySegment.find((s) => s.segment.slug === segment.slug)?.companies ?? [];
+const cnaes = MAIN_CNAES.filter((c) => c.segment === segment.slug);
+const path = `/radar/segmentos/${segment.slug}/`;
+const crumbs = [
+  { name: "Início", path: "/" },
+  { name: "Radar", path: "/radar/" },
+  { name: "Arquivo", path: "/radar/arquivo/" },
+  { name: segment.name, path },
+];
+const listed = companies.filter((c) => view.bcbByRoot.has(c.root)).length;
+---
+
+<Base
+  title={`${segment.name}: empresas ativas na Receita e no BCB — RegulaOS`}
+  description={`${formatCount(companies.length)} empresas ativas com CNAE de ${segment.name.toLowerCase()}, de todas as datas de abertura, com a situação na lista de instituições do BCB.`}
+  {path}
+  jsonLd={[breadcrumbLd(crumbs)]}
+>
+  <div class="wrap segment">
+    <nav class="crumbs" aria-label="Caminho">
+      <ol>
+        {crumbs.slice(0, -1).map((c) => <li><a href={c.path}>{c.name}</a></li>)}
+        <li aria-current="page">{segment.name}</li>
+      </ol>
+    </nav>
+
+    <h1>{segment.name}</h1>
+    <div class="lead">
+      <p>
+        {formatCount(companies.length)} empresas ativas (matriz) com atividade principal em {cnaes.length === 1 ? "um CNAE" : `${cnaes.length} CNAEs`}
+        deste segmento, de todas as datas de abertura. {formatCount(listed)} estão na lista de instituições em funcionamento do BCB.
+      </p>
+      <ul class="cnaes">
+        {cnaes.map((c) => <li><span class="mono">{cnaeLabel(c.code)}</span> {c.name}</li>)}
+      </ul>
+    </div>
+
+    <RadarSources {radar} {institutions} />
+
+    <div>
+      <RadarFilters {companies} segment={false} />
+      <CompanyTable {companies} {view} caption={`Empresas do segmento ${segment.name}`} />
+    </div>
+  </div>
+</Base>
+
+<style>
+  .segment {
+    padding-block: clamp(2rem, 6vw, 4rem) clamp(3rem, 8vw, 5rem);
+  }
+
+  .segment > :global(* + *) {
+    margin-top: 1.75rem;
+  }
+
+  h1 {
+    font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  .lead {
+    max-width: var(--measure);
+    color: var(--color-text-secondary);
+  }
+
+  .cnaes {
+    display: grid;
+    gap: 0.25rem;
+    margin-top: 1rem;
+    padding-left: 1.25rem;
+    font-size: 0.9375rem;
+  }
+</style>

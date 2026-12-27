@@ -1,11 +1,14 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parsePreviousInstitutions, type InstitutionsSnapshot } from "../collect/institutions.ts";
+import { parsePreviousRadar, type RadarSnapshot } from "../collect/radar.ts";
 import { parsePreviousSnapshot, type NormsSnapshot } from "../collect/snapshot.ts";
 
 export interface SiteData {
   norms: NormsSnapshot;
   institutions: InstitutionsSnapshot;
+  /** Null until the first Receita base is collected; the radar pages then say so. */
+  radar: RadarSnapshot | null;
 }
 
 function load<T>(path: string, parse: (json: unknown) => T | null): T {
@@ -25,5 +28,6 @@ export function loadSiteData(dir = "data"): SiteData {
   return {
     norms: load(join(dir, "normas.json"), parsePreviousSnapshot),
     institutions: load(join(dir, "instituicoes.json"), parsePreviousInstitutions),
+    radar: existsSync(join(dir, "radar.json")) ? load(join(dir, "radar.json"), parsePreviousRadar) : null,
   };
 }

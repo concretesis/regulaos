@@ -1,0 +1,138 @@
+---
+import { cnaeLabel, segmentOf } from "../collect/radar-cnaes.ts";
+import type { RadarEntry } from "../collect/radar.ts";
+import { formatDate } from "../site/format.ts";
+import { bcbStatus, companyPath, formatCapital, formatCnpj, isNewInBase, type RadarView } from "../site/radar.ts";
+
+/** Companies of the radar, one row each. Rows carry data-* attributes for RadarFilters. */
+interface Props {
+  companies: readonly RadarEntry[];
+  view: RadarView;
+  caption: string;
+}
+
+const { companies, view, caption } = Astro.props;
+const withPage = new Set(view.pages.map((c) => c.cnpj));
+---
+
+<div class="scroll">
+  <table class="companies" data-rows>
+    <caption class="visually-hidden">{caption}</caption>
+    <thead>
+      <tr>
+        <th scope="col">Empresa</th>
+        <th scope="col">Atividade (CNAE)</th>
+        <th scope="col">UF</th>
+        <th scope="col">Aberta em</th>
+        <th scope="col">Capital social</th>
+        <th scope="col">No BCB</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        companies.map((company) => {
+          const status = bcbStatus(view, company);
+          const segment = segmentOf(company.cnae);
+          return (
+            <tr
+              data-uf={company.uf ?? ""}
+              data-segment={segment?.slug ?? "ambiguo"}
+              data-month={company.opened?.slice(0, 7) ?? ""}
+              data-capital={company.capital ?? 0}
+            >
+              <td class="name">
+                {withPage.has(company.cnpj) ? <a href={companyPath(company)}>{company.name}</a> : company.name}
+                <span class="cnpj mono">{formatCnpj(company.cnpj)}</span>
+                {isNewInBase(view.radar, company) && <span class="badge badge-info">nova nesta coleta</span>}
+              </td>
+              <td class="cnae">
+                {segment?.name ?? view.radar.cnaeNames[company.cnae] ?? company.cnae}
+                <span class="mono code">{cnaeLabel(company.cnae)}</span>
+              </td>
+              <td class="mono">{company.uf ?? "—"}</td>
+              <td class="mono date">{company.opened ? <time datetime={company.opened}>{formatDate(company.opened)}</time> : "—"}</td>
+              <td class="mono capital">{formatCapital(company.capital)}</td>
+              <td class="bcb">
+                {status.kind === "listed" && <span class="badge badge-neutral">{status.type}</span>}
+                {status.kind === "not-found" && <span class="label">{status.label}</span>}
+                {status.kind === "unknown" && <span class="label">lista do BCB indisponível</span>}
+              </td>
+            </tr>
+          );
+        })
+      }
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .scroll {
+    margin-top: 1.25rem;
+    overflow-x: auto;
+  }
+
+  .companies {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+
+  th {
+    padding: 0.625rem 1rem 0.625rem 0;
+    border-bottom: 1px solid var(--color-border-strong);
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 0.875rem 1rem 0.875rem 0;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+  }
+
+  .name {
+    min-width: 14rem;
+    font-weight: 500;
+  }
+
+  .cnpj,
+  .code {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+
+  .name .badge {
+    margin-top: 0.375rem;
+  }
+
+  .cnae {
+    min-width: 12rem;
+    color: var(--color-text-secondary);
+  }
+
+  .date,
+  .capital {
+    color: var(--color-text-secondary);
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+
+  .bcb {
+    min-width: 11rem;
+  }
+
+  .label {
+    color: var(--color-text-secondary);
+    font-size: 0.875rem;
+  }
+
+  tr[hidden] {
+    display: none;
+  }
+</style>

@@ -151,18 +151,19 @@ describe("countInstitutions", () => {
 });
 
 describe("buildInstitutionsSnapshot", () => {
+  const list: Institution[] = [{ cnpj: "11111111", type: "Banco Múltiplo", uf: "SP" }];
   const panorama = { total: 1, byType: [{ type: "Banco Múltiplo", count: 1 }], byState: [{ uf: "SP", count: 1 }] };
 
   function previous(): InstitutionsSnapshot {
     return buildInstitutionsSnapshot({
       now: new Date("2026-12-23T12:00:00Z"),
-      result: { ok: true, value: panorama },
+      result: { ok: true, value: list },
       previous: null,
     });
   }
 
   it("records a successful collection", () => {
-    const snapshot = buildInstitutionsSnapshot({ now: NOW, result: { ok: true, value: panorama }, previous: null });
+    const snapshot = buildInstitutionsSnapshot({ now: NOW, result: { ok: true, value: list }, previous: null });
     expect(snapshot.source).toMatchObject({
       ok: true,
       lastAttemptAt: NOW.toISOString(),
@@ -193,7 +194,7 @@ describe("buildInstitutionsSnapshot", () => {
     expect(snapshot.source.lastSuccessAt).toBeNull();
   });
 
-  it("never carries contact data, names or CNPJs into the published file", async () => {
+  it("keeps CNPJ, type and state, never contact data or names", async () => {
     const withContacts = {
       value: [
         {
@@ -216,12 +217,12 @@ describe("buildInstitutionsSnapshot", () => {
     const { fetcher } = fixtureFetcher({ SedesConsorcios: withContacts });
     const snapshot = buildInstitutionsSnapshot({
       now: NOW,
-      result: { ok: true, value: countInstitutions(await collectInstitutions(fetcher)) },
+      result: { ok: true, value: await collectInstitutions(fetcher) },
       previous: null,
     });
     const published = JSON.stringify(snapshot);
+    expect(snapshot.institutions?.find((i) => i.cnpj === "99999999")).toMatchObject({ type: "Administradora de consórcio", uf: "SP" });
     for (const forbidden of [
-      "99999999",
       "FICTICIA",
       "FICTICIO",
       "exemplo.invalid",
@@ -231,10 +232,38 @@ describe("buildInstitutionsSnapshot", () => {
       "ENDERECO",
       "NOME_INSTITUICAO",
       "MUNICIPIO",
-      "cnpj",
     ]) {
       expect(published).not.toContain(forbidden);
     }
+  });
+  it("dates the first list as the baseline and newcomers with the day they appear", () => {
+    const first = previous();
+    expect(first.firstListedAt).toBe("2026-12-23");
+    expect(first.institutions).toEqual([{ cnpj: "11111111", type: "Banco Múltiplo", uf: "SP", firstSeen: "2026-12-23" }]);
+    const next = buildInstitutionsSnapshot({
+      now: NOW,
+      result: { ok: true, value: [...list, { cnpj: "22222222", type: "Instituição de Pagamento", uf: null }] },
+      previous: first,
+    });
+    expect(next.firstListedAt).toBe("2026-12-23");
+    expect(next.institutions?.map((i) => [i.cnpj, i.firstSeen])).toEqual([
+      ["11111111", "2026-12-23"],
+      ["22222222", "2026-12-24"],
+    ]);
+  });
+
+  it("keeps the last good list when the source fails", () => {
+    const snapshot = buildInstitutionsSnapshot({ now: NOW, result: { ok: false, error: "HTTP 500" }, previous: previous() });
+    expect(snapshot.institutions).toHaveLength(1);
+    expect(snapshot.firstListedAt).toBe("2026-12-23");
+  });
+
+  it("reads the old format (version 1, counts only) and starts the list from there", () => {
+    const old = { schemaVersion: 1, generatedAt: "2026-12-23T12:00:00.000Z", source: { name: "x", ok: true, lastAttemptAt: "a", lastSuccessAt: "a", error: null }, panorama };
+    const parsed = parsePreviousInstitutions(old);
+    expect(parsed).toMatchObject({ schemaVersion: 2, firstListedAt: null, institutions: null, panorama });
+    const next = buildInstitutionsSnapshot({ now: NOW, result: { ok: true, value: list }, previous: parsed });
+    expect(next.firstListedAt).toBe("2026-12-24");
   });
 });
 
@@ -242,7 +271,7 @@ describe("parsePreviousInstitutions", () => {
   it("accepts a file written by the collector", () => {
     const snapshot = buildInstitutionsSnapshot({
       now: NOW,
-      result: { ok: true, value: { total: 0, byType: [], byState: [] } },
+      result: { ok: true, value: [] },
       previous: null,
     });
     expect(parsePreviousInstitutions(JSON.parse(JSON.stringify(snapshot)))).toEqual(snapshot);
@@ -251,4 +280,5 @@ describe("parsePreviousInstitutions", () => {
   it("ignores a file in an unknown format", () => {
     expect(parsePreviousInstitutions({ schemaVersion: 2 })).toBeNull();
   });
+
 });

@@ -4,6 +4,7 @@ import type { MainPage, SitemapEntry } from "./discovery.ts";
 import { formatCount, formatMonth, normDescription, normPath, officialTitle } from "./format.ts";
 import { GLOSSARY_UPDATED } from "./glossary.ts";
 import { bodyListings, lastChange, monthListings } from "./listings.ts";
+import { companyPath, radarView } from "./radar.ts";
 import { themeInText, themesWithNorms } from "./themes.ts";
 
 export interface SitePage extends MainPage, SitemapEntry {
@@ -12,7 +13,7 @@ export interface SitePage extends MainPage, SitemapEntry {
 }
 
 /** Every indexable page of the site, for the sitemap and llms.txt. */
-export function sitePages({ norms }: SiteData): SitePage[] {
+export function sitePages({ norms, institutions, radar }: SiteData): SitePage[] {
   const collected = toSaoPauloDate(norms.generatedAt);
   const all = norms.norms;
   const themes = themesWithNorms(all);
@@ -60,6 +61,7 @@ export function sitePages({ norms }: SiteData): SitePage[] {
       lastmod: lastChange(all, collected),
       main: true,
     },
+    ...radarPages({ norms, institutions, radar }),
     ...months.map(({ month, norms: list }) => ({
       path: `/arquivo/${month}/`,
       title: `Normas de ${formatMonth(month)}`,
@@ -72,6 +74,54 @@ export function sitePages({ norms }: SiteData): SitePage[] {
       title: officialTitle(norm),
       description: normDescription(norm),
       lastmod: norm.updatedAt,
+      main: false,
+    })),
+  ];
+}
+
+/** Radar pages, once a Receita base exists. Company pages change when the base or the BCB list does. */
+function radarPages({ institutions, radar }: SiteData): SitePage[] {
+  const view = radarView({ radar, institutions });
+  if (!view) return [];
+  const later = (...days: (string | null | undefined)[]) => days.filter((d): d is string => !!d).sort().at(-1)!;
+  const bcbDay = view.bcbDay ?? view.baseDay;
+  const companyDay = (root: string) => later(view.baseDay, view.bcbByRoot.get(root)?.firstSeen);
+  return [
+    {
+      path: "/radar/",
+      title: "Radar de empresas financeiras novas",
+      description: `${formatCount(view.mainList.length)} empresas abertas nos últimos 24 meses com CNAE de instituição autorizada pelo BCB e sem autorização encontrada na lista do BCB.`,
+      lastmod: later(view.baseDay, bcbDay),
+      main: true,
+    },
+    {
+      path: "/radar/novas-no-bcb/",
+      title: "CNPJs que entraram na lista do BCB",
+      description: "CNPJs que passaram a constar na lista de instituições em funcionamento do Banco Central, com o dia da coleta.",
+      lastmod: later(view.baseDay, view.newInBcb[0]?.institution.firstSeen, view.firstListedAt),
+      main: true,
+    },
+    {
+      path: "/radar/arquivo/",
+      title: "Arquivo do radar",
+      description: "Empresas ativas dos CNAEs do radar por segmento, de qualquer data de abertura, e a lista de CNAEs.",
+      lastmod: view.baseDay,
+      main: true,
+    },
+    ...view.bySegment
+      .filter((s) => s.companies.length > 0)
+      .map(({ segment, companies }) => ({
+        path: `/radar/segmentos/${segment.slug}/`,
+        title: `Radar: ${segment.name}`,
+        description: `${formatCount(companies.length)} empresas ativas com CNAE de ${segment.name.toLowerCase()}.`,
+        lastmod: later(...companies.map((c) => companyDay(c.root))),
+        main: true,
+      })),
+    ...view.pages.map((company) => ({
+      path: companyPath(company),
+      title: company.name,
+      description: `CNPJ, CNAE, abertura e situação na lista do BCB de ${company.name}.`,
+      lastmod: companyDay(company.root),
       main: false,
     })),
   ];

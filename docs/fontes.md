@@ -321,7 +321,9 @@ Lista do BCB lida na Olinda em 26/12/2026, às 15h42 de Brasília: 1.715 institu
 - Instituições de pagamento e sociedades de crédito direto usam sobretudo CNAEs genéricos: 86 IPs e 36 SCDs no 6619-3/99, 60 SCDs no 6499-9/99. Esses CNAEs são divididos com milhares de empresas que o BCB não lista.
 - Das 319 empresas abertas desde dezembro de 2025, ativas e com CNAE da lista proposta, só 6 já constam do BCB. Uma instituição leva meses ou anos entre abrir a empresa e ser autorizada, então uma empresa nova "sem autorização encontrada" é o caso comum.
 
-### Lista de CNAEs para revisão
+### Lista de CNAEs (aprovada em 26/12/2026)
+
+A lista de 22 CNAEs abaixo foi aprovada como estava e virou `src/collect/radar-cnaes.ts`. Quem administra o projeto pode ajustá-la; qualquer mudança vale nos dois lugares.
 
 Proposta pela descrição oficial do CNAE: atividades que, pelo nome, são de instituição que funciona com autorização do BCB. Não é parecer jurídico. Quem administra o projeto revisa antes de virar código. "Ativas" conta matrizes ativas com o CNAE como atividade principal; "no BCB" conta as que casam por CNPJ com a lista de 26/12/2026; "novas" conta as abertas desde 01/12/2025.
 
@@ -371,8 +373,8 @@ Proposta pela descrição oficial do CNAE: atividades que, pelo nome, são de in
 
 - A base serve para o radar: tem CNAE, situação, data de início, UF, município, capital e natureza jurídica, e casa 100% com o BCB pela raiz do CNPJ.
 - Com a lista proposta, a lista principal é pequena: cerca de 25 empresas novas por mês e 2.811 ativas no estoque sem autorização encontrada. Cabe com folga no limite de 20 mil arquivos do Cloudflare Pages.
-- Dois terços do estoque da lista proposta não aparecem no BCB. A base não diz por quê: empresa antiga, em liquidação, autorizada mas fora da lista "em funcionamento", ou com o CNAE errado. O rótulo literal "sem autorização encontrada na coleta de [data]" continua correto, mas a lista fica mais útil se mostrar só empresas abertas recentemente. A janela é uma decisão em aberto.
-- Instituições de pagamento e SCDs quase não aparecem na lista proposta, porque usam CNAEs genéricos. Incluir os ambíguos multiplicaria a lista por 15, com cerca de 390 novas por mês, e a maioria seria de empresas que não são instituições financeiras. É outra decisão em aberto.
+- Dois terços do estoque da lista proposta não aparecem no BCB. A base não diz por quê: empresa antiga, em liquidação, autorizada mas fora da lista "em funcionamento", ou com o CNAE errado. O rótulo literal "sem autorização encontrada na coleta de [data]" continua correto, mas a lista fica mais útil se mostrar só empresas abertas recentemente. Decidido em 26/12/2026: janela de 24 meses na lista principal; o resto fica no arquivo do radar, por segmento.
+- Instituições de pagamento e SCDs quase não aparecem na lista proposta, porque usam CNAEs genéricos. Incluir os ambíguos multiplicaria a lista por 15, com cerca de 390 novas por mês, e a maioria seria de empresas que não são instituições financeiras. Decidido em 26/12/2026: só 6619-3/99 e 6499-9/99 entram como genéricos. Ficam fora da lista principal e só ganham ficha quando a empresa entra na lista do BCB. Os outros quatro do quadro (6438-7/99, 6613-4/00, 6619-3/05 e 6619-3/03) ficam fora do radar.
 - Para as fichas: o identificador de sócio permite contar sócios pessoa física sem ler o nome; isso pede baixar o arquivo de sócios (0,70 GB) na coleta.
 
 ## Cuidados para a coleta

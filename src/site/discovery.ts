@@ -1,6 +1,8 @@
 import { toSaoPauloDate } from "../collect/dates.ts";
+import type { RadarSnapshot } from "../collect/radar.ts";
 import type { NormsSnapshot } from "../collect/snapshot.ts";
 import { formatCollectedAt, formatCount, formatDate } from "./format.ts";
+import { formatCompetence } from "./radar.ts";
 import { absoluteUrl } from "./site.ts";
 
 /** AI crawlers named in robots.txt, so a blanket rule elsewhere cannot be read as a refusal. */
@@ -47,7 +49,15 @@ export function renderSitemap(entries: SitemapEntry[]): string {
 }
 
 /** llms.txt in Portuguese. Every number and date comes from the collected snapshot. */
-export function renderLlms({ norms, pages }: { norms: NormsSnapshot; pages: MainPage[] }): string {
+export function renderLlms({
+  norms,
+  pages,
+  radar = null,
+}: {
+  norms: NormsSnapshot;
+  pages: MainPage[];
+  radar?: RadarSnapshot | null;
+}): string {
   const dates = norms.norms.map((n) => n.date).sort();
   const first = dates.at(0);
   const last = dates.at(-1);
@@ -55,6 +65,9 @@ export function renderLlms({ norms, pages }: { norms: NormsSnapshot; pages: Main
     .map((source) => `${source}: ${formatCount(norms.norms.filter((n) => n.source === source).length)}`)
     .join(", ");
   const period = first && last ? ` de ${formatDate(first)} a ${formatDate(last)}` : "";
+  const radarLine = radar?.competence
+    ? `\n- Radar de empresas: empresas ativas com CNAE de instituição que funciona com autorização do BCB, da base pública do CNPJ da Receita Federal (base de ${formatCompetence(radar.competence)}, mensal), cruzadas pelo CNPJ com a lista de instituições em funcionamento do BCB (diária). Sem empresário individual ou MEI. Sócios pessoa física aparecem só como número. "Sem autorização encontrada na coleta de [data]" quer dizer que o CNPJ não estava na lista do BCB naquele dia, nada além disso.`
+    : "";
 
   return `# RegulaOS
 
@@ -68,7 +81,7 @@ export function renderLlms({ norms, pages }: { norms: NormsSnapshot; pages: Main
 - Situação: só o que a fonte informa ("Revogada", "Cancelada", "Sem revogação registrada"). Quando a fonte não informa, a página diz para consultar o texto oficial.
 - Coleta: diária, por volta das 7h de Brasília. Última coleta: ${formatCollectedAt(norms.generatedAt)} (Brasília).
 - Instituições em funcionamento: contagem por tipo e por estado, com dados abertos do BCB. Sem lista de nomes.
-- Fontes: API de normativos do BCB, páginas de resoluções da CVM e API Olinda do BCB.
+- Fontes: API de normativos do BCB, páginas de resoluções da CVM e API Olinda do BCB.${radarLine}
 
 ## Páginas principais
 

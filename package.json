@@ -7,6 +7,7 @@
   },
   "scripts": {
     "collect": "node src/collect/run.ts",
+    "collect:radar": "node src/collect/run-radar.ts",
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",

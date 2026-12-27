@@ -1,0 +1,186 @@
+---
+import RadarSources from "../../components/RadarSources.astro";
+import Base from "../../layouts/Base.astro";
+import { cnaeLabel } from "../../collect/radar-cnaes.ts";
+import { loadSiteData } from "../../site/data.ts";
+import { formatCount, formatDate } from "../../site/format.ts";
+import { companyPath, formatCnpj, radarView } from "../../site/radar.ts";
+import { breadcrumbLd } from "../../site/structured.ts";
+
+const { radar, institutions } = loadSiteData();
+const view = radarView({ radar, institutions });
+const since = institutions.firstListedAt;
+const entries = view?.newInBcb ?? [];
+const path = "/radar/novas-no-bcb/";
+const crumbs = [
+  { name: "Início", path: "/" },
+  { name: "Radar", path: "/radar/" },
+  { name: "Entradas no BCB", path },
+];
+---
+
+<Base
+  title="CNPJs que entraram na lista de instituições do BCB — RegulaOS"
+  description="CNPJs que passaram a constar na lista de instituições em funcionamento do Banco Central, com o dia da coleta em que apareceram e os dados da Receita Federal."
+  {path}
+  noindex={!view}
+  jsonLd={[breadcrumbLd(crumbs)]}
+>
+  <div class="wrap entries">
+    <nav class="crumbs" aria-label="Caminho">
+      <ol>
+        <li><a href="/">Início</a></li>
+        <li><a href="/radar/">Radar</a></li>
+        <li aria-current="page">Entradas no BCB</li>
+      </ol>
+    </nav>
+
+    <h1>CNPJs que entraram na lista do BCB</h1>
+    <div class="lead">
+      <p>
+        A coleta lê todo dia a lista de instituições em funcionamento do Banco Central. Aqui aparecem os CNPJs que não estavam na
+        lista anterior, com o dia da coleta em que surgiram.
+        {since && <> O RegulaOS guarda a lista desde <span class="mono">{formatDate(since)}</span>: o que já estava nela nesse dia não conta como entrada.</>}
+      </p>
+      <p>
+        Uma entrada pode ser autorização nova, mudança de tipo ou correção na lista. A data é a da coleta, não a da autorização:
+        confira no BCB.
+      </p>
+    </div>
+
+    <RadarSources {radar} {institutions} />
+
+    {
+      entries.length === 0 ? (
+        <p class="empty">
+          {since ? `Nenhum CNPJ entrou na lista desde ${formatDate(since)}.` : "A lista do BCB ainda não começou a ser guardada."}
+        </p>
+      ) : (
+        <div class="scroll">
+          <table>
+            <caption class="visually-hidden">CNPJs que entraram na lista de instituições em funcionamento do BCB</caption>
+            <thead>
+              <tr>
+                <th scope="col">Coleta</th>
+                <th scope="col">Empresa</th>
+                <th scope="col">Tipo no BCB</th>
+                <th scope="col">UF</th>
+                <th scope="col">Atividade na Receita</th>
+              </tr>
+            </thead>
+            <tbody>
+              {entries.map(({ institution, company }) => (
+                <tr>
+                  <td class="mono date">
+                    <time datetime={institution.firstSeen}>{formatDate(institution.firstSeen)}</time>
+                  </td>
+                  <td class="name">
+                    {company ? <a href={companyPath(company)}>{company.name}</a> : <span class="muted">fora dos CNAEs do radar</span>}
+                    <span class="mono code">{company ? formatCnpj(company.cnpj) : `raiz ${institution.cnpj}`}</span>
+                  </td>
+                  <td>{institution.type}</td>
+                  <td class="mono">{institution.uf ?? "—"}</td>
+                  <td class="cnae">
+                    {company ? (
+                      <>
+                        {radar?.cnaeNames[company.cnae] ?? company.cnae} <span class="mono code">{cnaeLabel(company.cnae)}</span>
+                      </>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="count">{formatCount(entries.length)} entradas.</p>
+        </div>
+      )
+    }
+  </div>
+</Base>
+
+<style>
+  .entries {
+    padding-block: clamp(2rem, 6vw, 4rem) clamp(3rem, 8vw, 5rem);
+  }
+
+  .entries > :global(* + *) {
+    margin-top: 1.75rem;
+  }
+
+  h1 {
+    max-width: 26ch;
+    font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  .lead {
+    max-width: var(--measure);
+    color: var(--color-text-secondary);
+  }
+
+  .lead p + p {
+    margin-top: 0.75rem;
+  }
+
+  .empty,
+  .count,
+  .muted {
+    color: var(--color-text-secondary);
+  }
+
+  .scroll {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+
+  th {
+    padding: 0.625rem 1rem 0.625rem 0;
+    border-bottom: 1px solid var(--color-border-strong);
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 0.875rem 1rem 0.875rem 0;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+  }
+
+  .date {
+    white-space: nowrap;
+  }
+
+  .name {
+    min-width: 14rem;
+    font-weight: 500;
+  }
+
+  .code {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+
+  .cnae {
+    color: var(--color-text-secondary);
+  }
+
+  .count {
+    margin-top: 1rem;
+    font-size: 0.875rem;
+  }
+</style>
